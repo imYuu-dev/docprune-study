@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 355" role="img" aria-labelledby="d4-title d4-desc" style="font-family: Georgia, 'Noto Serif SC', 'STSong', serif;">
+  <title id="d4-title">CTP 两步解耦机制：先用末位向量长度选层，再用该层注意力选视觉 Token</title>
+  <desc id="d4-desc">上半部展示连续三个示意解码层，末位隐藏向量 L2 范数依次为 41、58、72，阈值 65 在第三个示意层首次达到，确定剪枝层。下半部在该层计算末位 Token 对各个视觉 Token 的注意力，只删除低于注意力阈值的视觉位置。</desc>
+  <defs>
+    <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#5C544B"/>
+    </marker>
+    <marker id="arr4-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#BE5A3B"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="355" rx="8" fill="#FAF7F1"/>
+  <rect x="0.5" y="0.5" width="919" height="354" rx="8" fill="none" stroke="#D8D0C3"/>
+
+  <!-- Step 1 box -->
+  <rect x="24" y="20" width="872" height="148" rx="6" fill="#F4EFE6" stroke="#C7BEB0"/>
+  <rect x="38" y="32" width="174" height="22" rx="3" fill="#245B6B"/>
+  <text x="125" y="47" text-anchor="middle" font-size="11.5" fill="#FAF7F1">第一步：选时机（哪一层动手）</text>
+  <text x="228" y="48" font-size="12" fill="#332E28">看序列最后一个位置隐藏向量的 L2 范数 c^ℓ = ‖x_N^ℓ‖₂，首次 ≥ τ_comp 触发（式 8）</text>
+
+  <!-- Step 1 arrows -->
+  <line x1="256" y1="108" x2="316" y2="108" stroke="#5C544B" stroke-width="1.6" marker-end="url(#arr4)"/>
+  <line x1="538" y1="108" x2="598" y2="108" stroke="#5C544B" stroke-width="1.6" marker-end="url(#arr4)"/>
+
+  <!-- Layer l-1 -->
+  <rect x="40" y="70" width="216" height="78" rx="5" fill="#FAF7F1" stroke="#C7BEB0"/>
+  <text x="148" y="92" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">连续示意层 ℓ−1</text>
+  <text x="148" y="114" text-anchor="middle" font-size="13" fill="#5C544B">末位范数 c = 41 &lt; 65</text>
+  <text x="148" y="135" text-anchor="middle" font-size="11.5" fill="#5C544B">未达门槛 → 保持全量继续读</text>
+
+  <!-- Layer l -->
+  <rect x="322" y="70" width="216" height="78" rx="5" fill="#FAF7F1" stroke="#C7BEB0"/>
+  <text x="430" y="92" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">连续示意层 ℓ</text>
+  <text x="430" y="114" text-anchor="middle" font-size="13" fill="#5C544B">末位范数 c = 58 &lt; 65</text>
+  <text x="430" y="135" text-anchor="middle" font-size="11.5" fill="#5C544B">仍未达门槛 → 继续向深层读</text>
+
+  <!-- Layer l+1 triggered -->
+  <rect x="604" y="70" width="272" height="78" rx="5" fill="#FBF1EC" stroke="#BE5A3B" stroke-width="1.8"/>
+  <text x="740" y="92" text-anchor="middle" font-size="13" font-weight="600" fill="#9E3F22">连续示意层 ℓ+1（确定为 ℓ*）</text>
+  <text x="740" y="114" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">末位范数 c = 72 ≥ 65 ✓ 首次触发</text>
+  <text x="740" y="135" text-anchor="middle" font-size="11" fill="#9E3F22">注：72 是向量长度，不是 72% 把握</text>
+
+  <!-- Connector from Step 1 to Step 2 -->
+  <path d="M 740 148 L 740 176 Q 740 184 732 184 L 468 184 Q 460 184 460 192 L 460 202" fill="none" stroke="#BE5A3B" stroke-width="1.8" marker-end="url(#arr4-a)"/>
+  <rect x="520" y="173" width="180" height="22" rx="3" fill="#FAF7F1"/>
+  <text x="610" y="188" text-anchor="middle" font-size="11.5" fill="#9E3F22">只在已选定层 ℓ* 进入第二步</text>
+
+  <!-- Step 2 box -->
+  <rect x="24" y="206" width="872" height="128" rx="6" fill="#F4EFE6" stroke="#C7BEB0"/>
+  <rect x="38" y="218" width="194" height="22" rx="3" fill="#BE5A3B"/>
+  <text x="135" y="233" text-anchor="middle" font-size="11.5" fill="#FAF7F1">第二步：选对象（留哪些视觉 Token）</text>
+  <text x="248" y="234" font-size="12" fill="#332E28">读取该层末位 Token 分给各视觉 Token 的注意力 a_i^{ℓ*}，仅保留 a_i^{ℓ*} ≥ τ_att（式 9）</text>
+
+  <!-- Token attention bars -->
+  <g transform="translate(42,254)">
+    <rect x="0" y="0" width="144" height="58" rx="4" fill="#FAF7F1" stroke="#2D6A4F" stroke-width="1.4"/>
+    <text x="72" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1714">Friday</text>
+    <text x="72" y="38" text-anchor="middle" font-size="11" fill="#2D6A4F">注意力高 → 保留</text>
+    <rect x="16" y="45" width="90" height="6" rx="2" fill="#2D6A4F"/>
+
+    <rect x="160" y="0" width="152" height="58" rx="4" fill="#FAF7F1" stroke="#2D6A4F" stroke-width="1.4"/>
+    <text x="236" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1714">Robotics lab</text>
+    <text x="236" y="38" text-anchor="middle" font-size="11" fill="#2D6A4F">注意力高 → 保留</text>
+    <rect x="176" y="45" width="98" height="6" rx="2" fill="#2D6A4F"/>
+
+    <rect x="328" y="0" width="152" height="58" rx="4" fill="#FBF1EC" stroke="#BE5A3B" stroke-width="1.6"/>
+    <text x="404" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="#9E3F22">C307（答案）</text>
+    <text x="404" y="38" text-anchor="middle" font-size="11" fill="#9E3F22">注意力最高 → 保留</text>
+    <rect x="344" y="45" width="112" height="6" rx="2" fill="#BE5A3B"/>
+
+    <rect x="496" y="0" width="152" height="58" rx="4" fill="#EAE3D7" stroke="#B4AA99" stroke-dasharray="3,2"/>
+    <text x="572" y="20" text-anchor="middle" font-size="12" fill="#5C544B">A204 / 无关格</text>
+    <text x="572" y="38" text-anchor="middle" font-size="11" fill="#5C544B">低于 τ_att → 剪除</text>
+    <rect x="512" y="45" width="24" height="6" rx="2" fill="#9C9284"/>
+
+    <rect x="664" y="0" width="172" height="58" rx="4" fill="#EDF3F4" stroke="#245B6B"/>
+    <text x="750" y="22" text-anchor="middle" font-size="12" font-weight="600" fill="#245B6B">问题与提示词文本</text>
+    <text x="750" y="42" text-anchor="middle" font-size="11" fill="#332E28">不参与视觉裁剪，始终保留</text>
+  </g>
+</svg>

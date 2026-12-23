@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warmpaper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="第 2 章：从 FastV 四页对照看视觉编码器瓶颈，辨析 FLOPs、samples/s 与单请求延迟，结合 §2 三大观察与 Fig. 7 串起整套系统。">
+  <title>第 2 章 · 已有剪枝省了哪一段计算？｜DocPrune 论文精读</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23BE5A3B'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' text-anchor='middle' fill='%23FAF7F1'%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <style>[data-theme]{color-scheme:light}</style>
+  <script defer src="../assets/app.js"></script>
+</head>
+<body data-stage="ch2">
+<div class="paper-grain" aria-hidden="true"></div>
+<a class="skip-link visually-hidden" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="btn-quiet" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar">
+        <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>目录</span>
+      </button>
+      <a class="brand" href="../index.html">DocPrune 论文精读 <span class="brand-sub">第 2 / 6 章</span></a>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-quiet" data-open-fig7>总图定位 (Fig. 7)</button>
+      <a class="btn-primary" href="ch3.html">第 3 章 →</a>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+<div class="page-shell" id="page-shell">
+  <aside class="sidebar" id="sidebar" aria-label="课程章节导航">
+    <div class="sidebar-head">
+      <span class="sidebar-title">学习路径 · 第 2 章</span>
+      <button type="button" class="btn-quiet" id="sidebar-close" aria-label="收起目录" style="min-block-size:28px;padding:2px 8px">×</button>
+    </div>
+    <div class="progress-box">
+      <div class="progress-row"><span data-progress-count>0 / 6 章已掌握</span><strong data-progress-pct>0%</strong></div>
+      <div class="progress-track"><div class="progress-fill" data-progress-bar></div></div>
+    </div>
+    <nav class="toc-nav" aria-label="全站与本章目录">
+      <div class="toc-group">
+        <ul class="toc-list">
+          <li><a href="../index.html"><span class="toc-num">00</span><span>首页与课表热身</span></a></li>
+          <li><a href="ch1.html" data-ch="ch1"><span class="toc-num">01</span><span>找到页后为何还费算力</span></a></li>
+          <li>
+            <a href="ch2.html" data-ch="ch2" aria-current="page"><span class="toc-num">02</span><span>已有剪枝省了哪一段</span></a>
+            <ul class="toc-sub">
+              <li><a href="#fastv-gap">FastV 四页对照与两段开销</a></li>
+              <li><a href="#three-metrics">FLOPs、吞吐与延迟辨析</a></li>
+              <li><a href="#three-obs">论文 §2 的三个实证观察</a></li>
+              <li><a href="#fig7-walk">Fig. 7 全景串讲</a></li>
+              <li><a href="#ch2-quiz">本章自测</a></li>
+            </ul>
+          </li>
+          <li><a href="ch3.html" data-ch="ch3"><span class="toc-num">03</span><span>编码前怎么挑区域</span></a></li>
+          <li><a href="ch4.html" data-ch="ch4"><span class="toc-num">04</span><span>读到哪一层再继续剪</span></a></li>
+          <li><a href="ch5.html" data-ch="ch5"><span class="toc-num">05</span><span>算力、速度与精度对照</span></a></li>
+          <li><a href="ch6.html" data-ch="ch6"><span class="toc-num">06</span><span>答案移远后的边界与设想</span></a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-wrap" id="main-content" tabindex="-1">
+    <article class="prose-col">
+      <p class="chapter-kicker">第 2 章 · 瓶颈诊断与系统全景</p>
+      <h1>已有剪枝省了哪一段计算？</h1>
+      <div class="bridge-note"><strong>承接第 1 章：</strong>我们刚刚看到，均匀切块让大量页边空白和无关文字都变成了视觉 Token。其实已有工作（例如 FastV）已经尝试删掉多余的视觉 Token 了——先看看它在四页文档上到底省了哪一段，又卡在了哪里。</div>
+
+      <section class="quick-glossary" aria-labelledby="ch2-30s" style="margin-top:0">
+        <h2 id="ch2-30s">30 秒名词与看图速查（本章核心词）</h2>
+        <ul class="glossary-list">
+          <li><strong>Token 剪枝（Token Pruning）</strong>：在推理途中挑出对回答没帮助的视觉 Token 并丢弃，后续计算不再带着它们。</li>
+          <li><strong>视觉编码器 vs 语言解码器</strong>：前者把整页像素变成视觉特征，后者把视觉特征和问题结合起来生成答案。</li>
+          <li><strong>TFLOPs</strong>：以万亿次浮点运算计量的总计算工作量（不是每秒速度，切勿写成 TFLOPs/s）。</li>
+          <li><strong>samples/s（吞吐量）</strong>：硬件每秒能处理完多少条样本，反映实际跑起来的速度快慢。</li>
+        </ul>
+      </section>
+
+      <section id="fastv-gap" tabindex="-1">
+        <h2>1. 用四页实验看瓶颈：FastV 到底省了哪一段？</h2>
+        <p>进入问答阶段以后，模型处理一页文档大致分成前后两段：前半段是<strong>视觉编码器（Vision Encoder）</strong>，负责把像素块变成视觉特征；后半段是<strong>语言解码器（LLM Decoder）</strong>，负责把这些视觉特征和问题文字拼在一起，逐层推导出答案。</p>
+        <p>早期很多视觉剪枝方法（例如论文对比的 <strong>FastV</strong>）工作在语言解码器内部：等解码器跑到较浅层（如第 2 层）时，根据注意力得分丢弃一部分不重要的视觉 Token。听起来很合理，但看论文在 M3DocVQA 四页设置下的实测数据，会立刻发现一个刺眼的事实：</p>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-fastv-gap">
+          <table class="data-table">
+            <caption id="tbl-fastv-gap">表 2-1：四页 M3DocVQA 设置下，无剪枝基线与 FastV 的两段计算量对比（数据来源：Choi et al., Table 2）</caption>
+            <thead>
+              <tr>
+                <th scope="col">方法（M3DocRAG，前 4 页）</th>
+                <th scope="col" class="num-col">视觉编码器 TFLOPs (↓)</th>
+                <th scope="col" class="num-col">语言解码器 TFLOPs (↓)</th>
+                <th scope="col" class="num-col">问答 F1 (↑)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">无剪枝基线（Qwen2-VL 7B）</th>
+                <td class="num-col">59.28</td>
+                <td class="num-col">86.27</td>
+                <td class="num-col">36.3</td>
+              </tr>
+              <tr class="row-warn">
+                <th scope="row">+ FastV（解码器第 2 层后剪 50%）</th>
+                <td class="num-col"><strong>59.28（未降）</strong></td>
+                <td class="num-col">43.39（约省一半）</td>
+                <td class="num-col">33.4（−2.9）</td>
+              </tr>
+              <tr class="row-highlight">
+                <th scope="row">+ DocPrune（全流程三步剪枝）</th>
+                <td class="num-col"><strong>16.36（−72.4%）</strong></td>
+                <td class="num-col"><strong>25.45（−70.5%）</strong></td>
+                <td class="num-col"><strong>37.3（+1.0）</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">说明：这里比较的是本文主实验设置下的 FastV（ECCV 2024），不能将所有前人视觉剪枝方法一概概括为只在解码器内工作。</p>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag sim">中文教学对照图（数值取自论文 Table 2）</span>
+            <span style="color:var(--ink-muted)">按实际 TFLOPs 比例绘制，点击可放大</span>
+          </div>
+          <div class="figure-frame">
+            <img src="../assets/diagrams/d2-fastv-vs-docprune.svg" alt="四页设置下无剪枝、FastV 与 DocPrune 在编码器与解码器两段 TFLOPs 对比图" data-zoom>
+          </div>
+          <figcaption><strong>读图要点：</strong>先盯住左半边视觉编码器一列——FastV 和无剪枝基线都是 59.28 TFLOPs，一分未省。原因很简单：<strong>等语言解码器开始动手裁剪时，视觉编码器早就把 4 页整图从头算完了</strong>。另外，FastV 在第 2 层仓促剪掉一半视觉 Token 后，F1 反而掉了 2.9 分。</figcaption>
+        </figure>
+      </section>
+
+      <section id="three-metrics" tabindex="-1">
+        <h2>2. 读效率论文必分清：TFLOPs、samples/s 与单请求延迟</h2>
+        <p>往下读实验之前，先把三个经常被混为一谈的效率指标彻底拆开。它们各自回答一个完全不同的问题：</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-metrics">
+          <table class="data-table">
+            <caption id="tbl-metrics">表 2-2：三个核心效率指标分别在测什么、容易出现什么误读</caption>
+            <thead>
+              <tr>
+                <th scope="col">指标</th>
+                <th scope="col">中文含义与单位</th>
+                <th scope="col">回答什么问题</th>
+                <th scope="col">常见误读提醒</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">TFLOPs</th>
+                <td>万亿次浮点运算量</td>
+                <td>理论上总共要做多少次乘加运算</td>
+                <td>它是工作总量，不是速度；别写成 TFLOPs/s</td>
+              </tr>
+              <tr>
+                <th scope="row">samples/s</th>
+                <td>吞吐量（样本/秒）</td>
+                <td>在特定 GPU 上每秒能跑完多少条样本</td>
+                <td>论文分开测编码器与解码器，不能直接当总提速</td>
+              </tr>
+              <tr>
+                <th scope="row">单请求延迟</th>
+                <td>端到端耗时（毫秒/秒）</td>
+                <td>用户发出 1 个问题到看到答案要等多久</td>
+                <td>含检索、裁剪与前后处理，需端到端实测计时</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>为什么非要把“理论计算量（TFLOPs）”和“实测吞吐量（samples/s）”分开看？因为<strong>挑出该删哪些 Token 的筛选算法本身也要花时间、也会访问显存</strong>。第 5 章我们会看到一个极其经典的反例（DivPrune）：解码器理论计算量比基线降了一半多，实测吞吐量反而更慢。</p>
+      </section>
+
+      <section id="three-obs" tabindex="-1">
+        <h2>3. 回到文档本身：论文 §2 的三个实证观察</h2>
+        <p>既然想把剪枝前移到视觉编码器之前，问题来了：视觉编码器还没跑，手里还没有大模型算出的注意力分数，凭什么知道页面上哪块该留、哪块该删？作者没有拍脑袋猜，而是先对文档问答样本做了三项观察，正好引出三个层层递进的问题：</p>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag paper">论文原图 · Fig. 2 与 Fig. 3（点击各自可放大）</span>
+            <span style="color:var(--ink-muted)">Choi et al., CVPR 2026, PDF 第 2 页</span>
+          </div>
+          <div class="figure-grid-2">
+            <div class="figure-frame">
+              <img src="../assets/paper/fig2.png" alt="论文 Fig. 2 原图：文档布局示意，问题线索和答案仅占整页极小局部区域" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=2">
+            </div>
+            <div class="figure-frame">
+              <img src="../assets/paper/fig3.png" alt="论文 Fig. 3 原图：解码器各层中，注意力最高的 10% Token 占据了约 50% 至 80% 的累计注意力" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=2">
+            </div>
+          </div>
+          <figcaption><strong>看图顺序：</strong>先看左图（Fig. 2）：整页文档除了大片底色留白，真正回答问题所需的蓝色线索与红色答案只占画面极小一角。再看右图（Fig. 3）：横轴是解码器层号，纵轴是前 10% 最受关注 Token 占总注意力的比例——几乎在所有层都高达 <strong>50% 到 80%</strong>。</figcaption>
+        </figure>
+
+        <ol>
+          <li><strong>问题一：页面上哪些地方几乎没有内容？</strong> 作者把 M3DocRAG 分析集中的文档按 <code>32×32</code> 像素切块，统计所有像素完全等于页面主背景色的纯背景块，发现<strong>平均占到 36%</strong>（注意：36% 是特定背景统计的平均结果，不是具体样本的必然删减比例，也不是 BTP 的默认阈值）。仅靠像素本身，就有机会先清掉这批明显空白。</li>
+          <li><strong>问题二：剩下的正文里，哪些内容跟当前问题有关？</strong> 就像课表里删完页边空白后，“Monday / Robotics lab / B112”印得非常清楚却和周五问题无关。作者在论文 Table 1 做了上界诊断：在单页设置下，若只留第 20 层注意力最高的前 10% Token，计算量从 1.8 降到 0.2 TFLOPs，速度从 2.6 升到 16.8 img/s，而 F1 仅从 30.8 变为 29.7。可见前景文字里也有大量与本题无关的冗余。</li>
+          <li><strong>问题三：进入语言模型后，什么时候有足够证据再继续删？</strong> 就像 FastV 在第 2 层就砍掉一半 Token 导致 F1 大跌 2.9 分一样，如果模型刚看到 “Friday” 还没把它连到右边的 “C307” 就动手剪枝，很容易把答案本身删掉。第 4 章会详细拆解作者在 Fig. 4–6 中的逐层诊断。</li>
+        </ol>
+      </section>
+
+      <section id="fig7-walk" tabindex="-1">
+        <h2>4. 把整套系统串成一张地图：通读论文 Fig. 7</h2>
+        <p>上面三个问题，正好一一对应 DocPrune 的三个渐进式剪枝模块：<strong>BTP（背景剪枝）</strong>、<strong>QTP（问题感知剪枝）</strong>、<strong>CTP（理解感知剪枝）</strong>。而且整套方法<strong>不需要额外训练或微调模型权重（training-free）</strong>，可以直接插在已有检索器与视觉语言模型上。</p>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag paper">论文原图 · Fig. 7 系统全景总图（点击可放大）</span>
+            <span style="color:var(--ink-muted)">Choi et al., CVPR 2026, PDF 第 4 页</span>
+          </div>
+          <div class="figure-frame">
+            <img src="../assets/paper/fig7.png" alt="论文 Fig. 7 原图：DocPrune 两阶段全景架构，包含阶段一检索侧 BTP、跨阶段检索嵌入复用连线、阶段二问答侧 BTP 与 QTP 以及解码器内 CTP" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=4">
+          </div>
+          <figcaption><strong>跟着两条路线走一遍 Fig. 7：</strong><br>
+          <strong>第一趟（左半区 Stage 1，找页）：</strong>多页文档进文档编码器前，先过第一处 <strong>BTP</strong> 过滤大块背景，再与问题嵌入比对挑出 Top-K 相关页。<br>
+          <strong>第二趟（右半区 Stage 2，读页作答）：</strong>选中的前 K 页进入问答视觉编码器之前，先过第二处 <strong>BTP</strong>，同时顺着中间那根<strong>跨阶段连线</strong>把 Stage 1 已经算好的文档与问题嵌入拿过来做 <strong>QTP</strong>，筛掉和问题无关的内容；留下来的精简图像块才真正进入问答视觉编码器，最后在语言模型解码器里由 <strong>CTP</strong> 挑合适时机再剪一次。</figcaption>
+        </figure>
+
+        <div class="callout">
+          <p class="callout-title">别忽略 Fig. 7 里的两个关键细节</p>
+          <p><strong>第一，BTP 为什么出现了两次？</strong> 因为检索阶段（如 ColPali）和问答阶段（如 Qwen2-VL）各自都有独立的视觉编码器，两处的输入图像分辨率和网格划分不同，因此在两个视觉编码器入口前都可以各自执行一次背景过滤（实测中检索侧页面嵌入通常可离线预计算建索引，不计入每次在线提问耗时）。</p>
+          <p><strong>第二，中间那根跨阶段连线最值钱。</strong> 如果为了在问答视觉编码器前识别“哪些字和问题有关”而再请一个大模型把整页读一遍，前面省下的算力就白费了。作者的巧思在于直接<strong>复用检索阶段已经算出来的现成嵌入</strong>。第 3 章我们会顺着这根线亲手把数值算一遍。</p>
+        </div>
+
+        <details class="fold">
+          <summary>课堂讲法与可能追问（供汇报备课，不影响独立自学）</summary>
+          <div class="fold-body">
+            <p><strong>讲 Fig. 7 的顺口节奏：</strong>“这张图分两趟看。先看左半边检索阶段，进编码器前先过一次 BTP 去掉明显空白，选出最相关的几页。再看右半边问答阶段，这里有另一套读图编码器，所以入口又能用一次 BTP，再顺着中间跨过来的这根线复用刚才算好的检索特征做 QTP，最后在语言模型里由 CTP 决定什么时候再剪一次。”</p>
+            <p><strong>可能追问：“36% 是不是说明每页都能用 BTP 删掉 36%？”</strong> 答：不是。36% 是论文 §2 在分析数据集中按 32×32 像素完全匹配底色统计的平均值，具体页面删多少取决于版面密度和所选阈值。</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch2-quiz" class="quiz-box" data-quiz data-answer="b" tabindex="-1">
+        <form>
+          <fieldset>
+            <legend>第 2 章自测：在 M3DocVQA 四页设置中，为什么加了 FastV 后视觉编码器仍然是 59.28 TFLOPs，而 DocPrune 能把它压到 16.36 TFLOPs？</legend>
+            <label class="quiz-opt">
+              <input type="radio" name="ch2q" value="a" data-explain="不对。DocPrune 保持了原 Qwen2-VL 7B 权重不变（training-free），并没有替换成参数量更小的视觉编码器。">
+              <span>A. 因为 DocPrune 替换了一个参数量小四倍的轻量视觉编码器，并重新做了微调训练。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch2q" value="b" data-explain="正确！FastV 等方法在语言解码器里才开始看注意力剪枝，那时视觉编码器已经跑完了整页图像；DocPrune 把 BTP（去背景）和 QTP（复用检索特征去无关区）放到了问答视觉编码器之前，直接减少了进入编码器的输入块数。">
+              <span>B. 因为 FastV 在语言解码器内部才触发剪枝，视觉编码早已结束；而 DocPrune 用 BTP 和 QTP 在视觉编码器之前就剔除了大量背景与问题无关区域。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch2q" value="c" data-explain="不对。DocPrune 在四页对比中同样接收检索出的前 4 页作为输入，减少的是单页内送进编码器的冗余视觉 Token，不是把 4 页强行改成 1 页。">
+              <span>C. 因为 DocPrune 在四页对比里只读第 1 页、把后 3 页直接扔掉了，所以计算量降到四分之一左右。</span>
+            </label>
+          </fieldset>
+          <div class="lab-controls">
+            <button type="submit" class="btn-primary">检查判断</button>
+            <button type="button" class="btn-quiet" data-quiz-reset>重做</button>
+          </div>
+          <div class="quiz-feedback" data-quiz-feedback aria-live="polite"></div>
+        </form>
+      </section>
+
+      <div class="callout indigo">
+        <p class="callout-title">下一章要解决的问题</p>
+        <p>路线图已经画清了：想要把编码器计算量从 59.28 压到 16.36，必须在问答视觉编码器之前先把两类无用区域摘出去——<strong>空白背景（BTP）</strong>和<strong>无关正文（QTP）</strong>。第 3 章我们用课表亲手算像素、算余弦相似度、调高斯平滑，同时亲眼看看把答案列移远时会发生什么。</p>
+      </div>
+
+      <footer class="chapter-foot">
+        <div class="chapter-done-bar">
+          <span>学完核对：能否向别人讲清 FastV 没省编码器的原因、三个效率指标的区别，以及 Fig. 7 中跨阶段连线的作用？</span>
+          <button type="button" class="btn-quiet" data-mark-chapter="ch2" aria-pressed="false">标记本章已掌握</button>
+        </div>
+        <nav class="next-prev-nav" aria-label="章节切换">
+          <a class="nav-link-card" href="ch1.html"><small>← 上一章</small><strong>第 1 章：找到页后为何还费算力</strong></a>
+          <a class="nav-link-card next" href="ch3.html"><small>继续下一章 →</small><strong>第 3 章：进入视觉编码器前怎么挑区域？</strong></a>
+        </nav>
+      </footer>
+    </article>
+  </main>
+</div>
+
+<dialog id="figure-lightbox" class="modal-dialog" closedby="any" aria-labelledby="lightbox-caption">
+  <div class="modal-head">
+    <strong id="lightbox-caption">图表放大预览</strong>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-quiet" id="lightbox-zoom-toggle">100% 原尺寸</button>
+      <button type="button" class="btn-quiet" id="lightbox-close">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="modal-body"><img id="lightbox-img" alt=""></div>
+</dialog>
+
+<dialog id="fig7-modal" class="modal-dialog" closedby="any" aria-labelledby="fig7-modal-title">
+  <div class="modal-head">
+    <strong id="fig7-modal-title">DocPrune 全景总图（Fig. 7）· 当前位于第 2 章（瓶颈诊断与系统全景）</strong>
+    <button type="button" class="btn-quiet" id="fig7-modal-close">回到原处继续</button>
+  </div>
+  <div class="modal-body">
+    <img src="../assets/paper/fig7.png" alt="DocPrune 论文 Fig. 7 全景总图">
+    <div class="fig7-jump-grid">
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch1" href="ch1.html"><strong>第 1 章 · 找页与分块</strong>两阶段公式 1–2</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch2" href="ch2.html"><strong>第 2 章 · 编码器瓶颈</strong>FastV 对照与三大观察</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch3" href="ch3.html#btp"><strong>第 3 章 · BTP &amp; QTP</strong>编码前双筛选实验室</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch4" href="ch4.html#ctp"><strong>第 4 章 · CTP 逐层剪枝</strong>末位范数与注意力裁剪</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch5" href="ch5.html"><strong>第 5 章 · 实验与反例</strong>Tables 2 / 4 / 5 / 6</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch6" href="ch6.html"><strong>第 6 章 · 远列边界</strong>同预算设想与迁移挑战</a>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

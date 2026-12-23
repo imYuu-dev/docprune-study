@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warmpaper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="第 1 章：从翻课表到读一行，分清 OCR、文档解析与文档视觉问答，理解图像分块、视觉 Token、式 1–2 以及 ColPali、Qwen2-VL、M3DocRAG 的角色。">
+  <title>第 1 章 · 找到正确的一页后，为什么还要花这么多算力？｜DocPrune 论文精读</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23BE5A3B'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' text-anchor='middle' fill='%23FAF7F1'%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <style>[data-theme]{color-scheme:light}</style>
+  <script defer src="../assets/app.js"></script>
+</head>
+<body data-stage="ch1">
+<div class="paper-grain" aria-hidden="true"></div>
+<a class="skip-link visually-hidden" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="btn-quiet" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar">
+        <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>目录</span>
+      </button>
+      <a class="brand" href="../index.html">DocPrune 论文精读 <span class="brand-sub">第 1 / 6 章</span></a>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-quiet" data-open-fig7>总图定位 (Fig. 7)</button>
+      <a class="btn-primary" href="ch2.html">第 2 章 →</a>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+<div class="page-shell" id="page-shell">
+  <aside class="sidebar" id="sidebar" aria-label="课程章节导航">
+    <div class="sidebar-head">
+      <span class="sidebar-title">学习路径 · 第 1 章</span>
+      <button type="button" class="btn-quiet" id="sidebar-close" aria-label="收起目录" style="min-block-size:28px;padding:2px 8px">×</button>
+    </div>
+    <div class="progress-box">
+      <div class="progress-row"><span data-progress-count>0 / 6 章已掌握</span><strong data-progress-pct>0%</strong></div>
+      <div class="progress-track"><div class="progress-fill" data-progress-bar></div></div>
+    </div>
+    <nav class="toc-nav" aria-label="全站与本章目录">
+      <div class="toc-group">
+        <ul class="toc-list">
+          <li><a href="../index.html"><span class="toc-num">00</span><span>首页与课表热身</span></a></li>
+          <li>
+            <a href="ch1.html" data-ch="ch1" aria-current="page"><span class="toc-num">01</span><span>找到页后为何还费算力</span></a>
+            <ul class="toc-sub">
+              <li><a href="#three-tasks">OCR、解析与视觉问答</a></li>
+              <li><a href="#two-stage">两阶段流水线（式 1–2）</a></li>
+              <li><a href="#patches-tokens">像素分块与视觉 Token</a></li>
+              <li><a href="#models-map">三个关键组件怎么分工</a></li>
+              <li><a href="#ch1-quiz">本章自测</a></li>
+            </ul>
+          </li>
+          <li><a href="ch2.html" data-ch="ch2"><span class="toc-num">02</span><span>已有剪枝省了哪一段</span></a></li>
+          <li><a href="ch3.html" data-ch="ch3"><span class="toc-num">03</span><span>编码前怎么挑区域</span></a></li>
+          <li><a href="ch4.html" data-ch="ch4"><span class="toc-num">04</span><span>读到哪一层再继续剪</span></a></li>
+          <li><a href="ch5.html" data-ch="ch5"><span class="toc-num">05</span><span>算力、速度与精度对照</span></a></li>
+          <li><a href="ch6.html" data-ch="ch6"><span class="toc-num">06</span><span>答案移远后的边界与设想</span></a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-wrap" id="main-content" tabindex="-1">
+    <article class="prose-col">
+      <p class="chapter-kicker">第 1 章 · 问题起点与必要前置知识</p>
+      <h1>找到正确的一页后，为什么还要花这么多算力？</h1>
+      <div class="bridge-note"><strong>承接首页热身：</strong>刚才你只用了两三秒就在课表里找到了 <strong>C307</strong>。可对多模态大模型来说，翻到这一页以后，真正的计算压力才刚刚开始。本章带你弄清楚它究竟在读什么、为什么会把大片空白一起算进去。</div>
+
+      <section class="quick-glossary" aria-labelledby="ch1-30s" style="margin-top:0">
+        <h2 id="ch1-30s">30 秒名词与看图速查（本章核心词）</h2>
+        <ul class="glossary-list">
+          <li><strong>DocVQA（文档视觉问答）</strong>：直接看文档页面图像并回答具体问题，最终输出是答案本身（如 <code>C307</code>）。</li>
+          <li><strong>Patch（图像块）</strong>：把高分辨率页面切成整齐小方格后的原始像素块，像把一页纸铺上网格。</li>
+          <li><strong>视觉 Token（Visual Token）</strong>：图像块经过视觉网络编码后变成的一串数字向量，用来交给语言模型阅读。</li>
+          <li><strong>M3DocRAG</strong>：本文作为主实验底座的“先检索找页，再看图问答”两阶段多模态系统框架。</li>
+        </ul>
+      </section>
+
+      <section id="three-tasks" tabindex="-1">
+        <h2>1. 从翻课表到读一行：OCR、文档解析与文档视觉问答有什么区别？</h2>
+        <p>拿到一页扫描版或 PDF 课表，计算机通常可以做三类完全不同的任务。很多初学者容易把它们混成一件事，其实三者最核心的区别在于<strong>最终要输出什么</strong>：</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-three-tasks">
+          <table class="data-table">
+            <caption id="tbl-three-tasks">表 1-1：三类常见文档任务的输出目标与局限对比</caption>
+            <thead>
+              <tr>
+                <th scope="col">任务类型</th>
+                <th scope="col">输入</th>
+                <th scope="col">输出什么</th>
+                <th scope="col">面对课表找 C307 时的边界</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">光学字符识别（OCR）</th>
+                <td>页面图像</td>
+                <td>逐行纯文字和文字框坐标</td>
+                <td>把字抄下来了，但没有替你回答“周五实验课在哪间”</td>
+              </tr>
+              <tr>
+                <th scope="row">文档解析（Document Parsing）</th>
+                <td>页面图像</td>
+                <td>带标题、段落、表格结构的 Markdown 或 JSON</td>
+                <td>还原了整张表结构，但仍需下游模块结合问题做推理</td>
+              </tr>
+              <tr class="row-highlight">
+                <th scope="row">文档视觉问答（DocVQA）</th>
+                <td>文档图像 + 自然语言问题</td>
+                <td>针对该问题的直接答案（如 <code>C307</code>）</td>
+                <td>端到端保留排版与视觉线索，但高分辨率整页输入算力开销大</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>传统方案往往先跑 OCR，再把识别出的纯文本交给语言模型。可一旦遇到复杂表格、多栏排版、跨页图表或扫描歪斜，纯文本丢失了对齐关系，回答就容易出错。因此近年主流研究转向直接用<strong>视觉语言模型（Vision–Language Model，VLM）</strong>“看整页图像并直接回答”。DocPrune 要解决的，正是这类直接看图问答系统在长文档上的算力浪费。</p>
+      </section>
+
+      <section id="two-stage" tabindex="-1">
+        <h2>2. 先找页，再读页：两阶段检索增强问答（式 1–2）</h2>
+        <p>现实里的一份选课手册、年报或技术说明书动辄几十上百页。如果把一百页高清图片一次性全塞进视觉语言模型，显存和耗时都会直接失控。因此，近年多页文档问答普遍采用<strong>检索增强生成（Retrieval-Augmented Generation，RAG）</strong>的两阶段框架：先挑出最可能含答案的少数几页，再让问答模型细看这几页。</p>
+
+        <div class="formula-box">
+          <div class="formula-eq">
+            <span class="eq-num">式 (1)</span>
+            <em>D̃</em> = <em>f</em><sub>RET</sub>( <em>q</em>, <em>D</em> ; <em>K</em> )
+          </div>
+          <div class="formula-eq" style="border-top:1px dashed var(--line);margin-top:8px;padding-top:12px">
+            <span class="eq-num">式 (2)</span>
+            <em>y</em> = <em>f</em><sub>QA</sub>( <em>q</em>, <em>D̃</em> )
+          </div>
+          <ul class="formula-vars">
+            <li><strong><em>D</em> 与 <em>q</em></strong>：整个多页文档图像集合 <em>D</em>（比如几十页课表），以及用户提出的问题 <em>q</em>（周五机器人实验课在哪间教室）。</li>
+            <li><strong><em>f</em><sub>RET</sub> 与 <em>K</em></strong>：文档检索模型（Retriever），按页面与问题的相关程度打分，只挑出排名前 <em>K</em> 的候选页组成子集 <em>D̃</em>（本文主实验测了 <em>K</em> = 1、2、4 页）。</li>
+            <li><strong><em>f</em><sub>QA</sub> 与 <em>y</em></strong>：多模态问答模型，同时读入问题 <em>q</em> 和选出来的 <em>K</em> 页图像 <em>D̃</em>，生成最终回答 <em>y</em>（如 <code>C307</code>）。</li>
+          </ul>
+        </div>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag sim">中文教学原理图（依据论文式 1–2 重绘）</span>
+            <span style="color:var(--ink-muted)">点击图片可放大查看</span>
+          </div>
+          <div class="figure-frame">
+            <img src="../assets/diagrams/d1-pipeline-patches.svg" alt="两阶段文档视觉问答流程图与单页课表分块编码放大示意" data-zoom>
+          </div>
+          <figcaption><strong>怎么看这张图：</strong>先看上半排，检索器先把“整本手册”缩成“前 K 页”。再顺着虚线看下半排——即使找对了课表这一页，页面仍然是一整张像素图像，接下来必须切成小块变成向量才能交给模型。</figcaption>
+        </figure>
+      </section>
+
+      <section id="patches-tokens" tabindex="-1">
+        <h2>3. 把“读页”放大：图像怎么变成视觉 Token？空白为何也在花算力？</h2>
+        <p>你可能奇怪：人眼看课表时，一眼就能忽略四周宽大的白边，直接盯着三行文字看。为什么视觉语言模型做不到？这就得看它接收图像的第一步。</p>
+        <p>神经网络无法直接“理解”一整张高分辨率图片（比如 1000×1400 像素的百万级像素点）。主流基于 <strong>Transformer（一种靠序列单元之间互相计算相关性来汇总信息的神经网络结构）</strong> 的视觉编码器，会把页面均匀切成互不重叠的小方格，每个小方格就是一个<strong>图像块（Image Patch）</strong>，例如边长 14×14 像素的一块。</p>
+        <p>接着，视觉编码器把每一个图像块里的像素数值压成一串固定长度的数字，称为向量；经过编码与（部分模型中的）空间合并后，整页图像就变成了一长串<strong>视觉 Token（Visual Token）</strong>。然后，模型把这串视觉 Token 和问题拆出的<strong>文本 Token（Text Token）</strong>首尾拼成一条长序列，送进语言解码器一起算注意力。</p>
+
+        <div class="callout warn">
+          <p class="callout-title">初学最容易踩的两个误解，这里一次拆穿</p>
+          <p><strong>误解一：“一个图像块正好对应一个汉字或一个英文单词。”</strong> 错。切块只按固定像素网格机械切割，不识字也不看排版边界。一个宽字母可能跨两块，一块白边里一个字也没有，但照样切成一个图像块参与后续编码。</p>
+          <p><strong>误解二：“每个模型里，一个图像块永远等于一个视觉 Token。”</strong> 错。以本文主实验用的 Qwen2-VL 为例，图像先按 <code>14×14</code> 像素切块，视觉编码器输出后还要经过一个 <code>2×2</code> 空间合并器（把相邻 4 个块合成 1 个视觉 Token 再送进语言解码器）。不同模型的合并倍率不同，所以千万不要把“切出来的像素格子数”和“最终进语言模型的 Token 数”自动画等号。</p>
+        </div>
+
+        <p>把这两点连起来，算力浪费的根源就水落石出了：按均匀网格切图时，<strong>页边距、行间距、表格外大块空白都会老老实实占住视觉 Token 的位置</strong>。论文后面第 4 章的真实单页样例（Fig. 10）里，仅仅一页文档就生成了 <strong>2,508 个视觉 Token</strong>；若一次检索 4 页（<em>K</em> = 4），视觉序列很容易突破数千甚至上万长度。而在标准自注意力机制中，序列中每个位置都要与其他位置两两交互，序列越长，计算量增长得越陡。</p>
+      </section>
+
+      <section id="models-map" tabindex="-1">
+        <h2>4. 把论文里的三个名字放到正确的位置</h2>
+        <p>读后续章节前，先把论文主实验频繁出现的三个名字对号入座，避免把“找页的”“读页的”和“整套框架”弄混：</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-models">
+          <table class="data-table">
+            <caption id="tbl-models">表 1-2：论文主实验体系中三个核心角色的分工（依据 §4.1）</caption>
+            <thead>
+              <tr>
+                <th scope="col">名称</th>
+                <th scope="col">在流水线里的角色</th>
+                <th scope="col">对应公式</th>
+                <th scope="col">做什么事</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">M3DocRAG</th>
+                <td>整套两阶段系统基线</td>
+                <td>式 (1) + 式 (2)</td>
+                <td>把“多页视觉检索”和“多模态问答”串成完整系统</td>
+              </tr>
+              <tr>
+                <th scope="row">ColPali-v1</th>
+                <td>阶段一：文档检索器</td>
+                <td>式 (1) 的 <em>f</em><sub>RET</sub></td>
+                <td>把文档页与问题分别编成嵌入向量，筛出前 <em>K</em> 页</td>
+              </tr>
+              <tr>
+                <th scope="row">Qwen2-VL (7B)</th>
+                <td>阶段二：多模态问答模型</td>
+                <td>式 (2) 的 <em>f</em><sub>QA</sub></td>
+                <td>含视觉编码器与 70 亿参数语言解码器，看图回答问题</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">注：论文 §4.1 主文写明检索器为 ColPali-v1，扩展实验还验证了 Qwen2.5-VL (7B) 与 VDocRAG 框架；官方开源仓库 README 的复现脚本默认配置为 ColPali-v1.2。</p>
+
+        <details class="fold">
+          <summary>选学展开：为什么缩短视觉 Token 序列能大幅省计算？（标准自注意力复杂度）</summary>
+          <div class="fold-body">
+            <p>设送进语言解码器预填充阶段的序列总长度为 <em>n</em>，每个向量的隐藏维度为 <em>d</em>。在标准稠密自注意力层里，计算两两位置之间的注意力得分与加权求和，计算量主要随 <em>n</em><sup>2</sup><em>d</em> 增长；此外线性投影还有 <em>nd</em><sup>2</sup> 项。视觉 Token 往往占了 <em>n</em> 的绝大部分（比如几千个视觉 Token 配十几个问题文本 Token）。因此，只要在进入编码器或解码器前安全砍掉无用视觉 Token，就能显著压低 <em>n</em>。</p>
+            <p>不过要留个心眼：因为序列里还有文本 Token、前面已经跑完的层，以及挑选本身的计算开销，<strong>绝不能把“剩余 Token 比例的平方”直接当成整机耗时比例</strong>（第 5 章会用真实反例拆解这一点）。</p>
+          </div>
+        </details>
+
+        <details class="fold">
+          <summary>课堂讲法与可能追问（供汇报备课，不影响独立自学）</summary>
+          <div class="fold-body">
+            <p><strong>怎么一句讲清分块和 Token 的关系：</strong>“对模型来说，这页课表就是一张像素图。它先把页面按网格切成小块，再编码成一串向量；页边那些人眼直接跳过的空白，分块时照样占着位置参与计算。”</p>
+            <p><strong>可能追问：“Patch 和视觉 Token 是一回事吗？”</strong> 答：不是。Patch 是原始像素网格块，视觉 Token 是编码后的向量单元；像 Qwen2-VL 还会做 2×2 空间合并，把 4 个像素块并成 1 个视觉 Token，因此两者数量不一定相等。</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch1-quiz" class="quiz-box" data-quiz data-answer="c" tabindex="-1">
+        <form>
+          <fieldset>
+            <legend>第 1 章自测：下面哪一种说法准确描述了 DocPrune 主实验基线（M3DocRAG）里的“读页”过程？</legend>
+            <label class="quiz-opt">
+              <input type="radio" name="ch1q" value="a" data-explain="不对。ColPali-v1 是阶段一的检索器，只负责从多页库里挑出前 K 页；而且直接看图问答并不依赖先把整页转成纯文本 OCR。">
+              <span>A. ColPali-v1 先对整页做 OCR 抽出纯文字，再把文字交给 Qwen2-VL 生成答案。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch1q" value="b" data-explain="不对。图像切块是按固定像素网格划分的，不会自动绕开页边空白，且像 Qwen2-VL 还有 2×2 合并，不能假设每个词或每个块永远对应 1 个视觉 Token。">
+              <span>B. 模型会自动跳过所有白边，只给有文字的单词分配视觉 Token，每个单词恰好对应 1 个 Token。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch1q" value="c" data-explain="正确！检索器先按式 (1) 挑出前 K 页，问答模型再按像素网格分块并编码（可含空间合并）成视觉 Token 串；由于切块不区分内容与留白，大块页边空白也会占据 Token 位置参与计算。">
+              <span>C. 检索器挑出前 K 页后，问答模型仍会把整页按像素网格切块并编码成视觉 Token，页边空白同样会占位置并带来计算开销。</span>
+            </label>
+          </fieldset>
+          <div class="lab-controls">
+            <button type="submit" class="btn-primary">检查判断</button>
+            <button type="button" class="btn-quiet" data-quiz-reset>重做</button>
+          </div>
+          <div class="quiz-feedback" data-quiz-feedback aria-live="polite"></div>
+        </form>
+      </section>
+
+      <div class="callout indigo">
+        <p class="callout-title">下一章要解决的问题</p>
+        <p>既然一页文档有上千个视觉 Token，学术界其实早就有人提出过视觉 Token 剪枝（比如 FastV）。既然已经有了这些剪枝方法，为什么作者还要专门设计 DocPrune？已有方法究竟省掉了哪一段计算，又漏掉了哪一段？第 2 章直接看四页实验数字。</p>
+      </div>
+
+      <footer class="chapter-foot">
+        <div class="chapter-done-bar">
+          <span>学完核对：能否向别人解释 OCR / 解析 / DocVQA 的区别、Patch 与视觉 Token 的区别，以及式 (1)–(2) 的分工？</span>
+          <button type="button" class="btn-quiet" data-mark-chapter="ch1" aria-pressed="false">标记本章已掌握</button>
+        </div>
+        <nav class="next-prev-nav" aria-label="章节切换">
+          <a class="nav-link-card" href="../index.html"><small>← 返回上一页</small><strong>首页：课表热身与全站地图</strong></a>
+          <a class="nav-link-card next" href="ch2.html"><small>继续下一章 →</small><strong>第 2 章：已有剪枝省了哪一段计算？</strong></a>
+        </nav>
+      </footer>
+    </article>
+  </main>
+</div>
+
+<dialog id="figure-lightbox" class="modal-dialog" closedby="any" aria-labelledby="lightbox-caption">
+  <div class="modal-head">
+    <strong id="lightbox-caption">图表放大预览</strong>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-quiet" id="lightbox-zoom-toggle">100% 原尺寸</button>
+      <button type="button" class="btn-quiet" id="lightbox-close">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="modal-body"><img id="lightbox-img" alt=""></div>
+</dialog>
+
+<dialog id="fig7-modal" class="modal-dialog" closedby="any" aria-labelledby="fig7-modal-title">
+  <div class="modal-head">
+    <strong id="fig7-modal-title">DocPrune 全景总图（Fig. 7）· 当前位于第 1 章（基础两阶段流水线）</strong>
+    <button type="button" class="btn-quiet" id="fig7-modal-close">回到原处继续</button>
+  </div>
+  <div class="modal-body">
+    <img src="../assets/paper/fig7.png" alt="DocPrune 论文 Fig. 7 全景总图">
+    <div class="fig7-jump-grid">
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch1" href="ch1.html"><strong>第 1 章 · 找页与分块</strong>两阶段公式 1–2</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch2" href="ch2.html"><strong>第 2 章 · 编码器瓶颈</strong>FastV 对照与三大观察</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch3" href="ch3.html#btp"><strong>第 3 章 · BTP &amp; QTP</strong>编码前双筛选实验室</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch4" href="ch4.html#ctp"><strong>第 4 章 · CTP 逐层剪枝</strong>末位范数与注意力裁剪</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch5" href="ch5.html"><strong>第 5 章 · 实验与反例</strong>Tables 2 / 4 / 5 / 6</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch6" href="ch6.html"><strong>第 6 章 · 远列边界</strong>同预算设想与迁移挑战</a>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" role="img" aria-labelledby="d2-title d2-desc" style="font-family: Georgia, 'Noto Serif SC', 'STSong', serif;">
+  <title id="d2-title">已有解码器剪枝（如 FastV）与 DocPrune 全流程剪枝的介入位置对比</title>
+  <desc id="d2-desc">对比四页 M3DocVQA 设置下无剪枝、FastV 和 DocPrune 在视觉编码器与语言解码器两段的计算量变化。FastV 只在解码器动手，编码器 59.28 TFLOPs 完全未降；DocPrune 在编码前先用 BTP 和 QTP 筛减，再在解码器内用 CTP 剪枝。</desc>
+  <defs>
+    <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#5C544B"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="330" rx="8" fill="#FAF7F1"/>
+  <rect x="0.5" y="0.5" width="919" height="329" rx="8" fill="none" stroke="#D8D0C3"/>
+
+  <text x="28" y="34" font-size="14" font-weight="600" fill="#1A1714">同样是四页 M3DocVQA 实验（Table 2），剪枝发生的位置决定了哪一段能省算力</text>
+  <text x="28" y="54" font-size="12" fill="#5C544B">横向条长按论文实测计算量（TFLOPs）比例绘制；数字来自 Choi et al., Table 2（Qwen2-VL 7B，前 4 页）</text>
+
+  <!-- Column headers -->
+  <text x="150" y="84" font-size="12" font-weight="600" fill="#245B6B">第一段：视觉编码器（读整页像素）</text>
+  <text x="515" y="84" font-size="12" font-weight="600" fill="#9E3F22">第二段：语言解码器（结合问题作答）</text>
+  <line x1="490" y1="72" x2="490" y2="292" stroke="#D8D0C3" stroke-dasharray="4,4"/>
+
+  <!-- Row 1: No pruning -->
+  <text x="28" y="128" font-size="13.5" font-weight="600" fill="#1A1714">无剪枝基线</text>
+  <text x="28" y="146" font-size="11.5" fill="#5C544B">F1 = 36.3</text>
+  <rect x="150" y="108" width="296" height="34" rx="4" fill="#CBD8DC" stroke="#245B6B"/>
+  <text x="298" y="130" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">59.28 TFLOPs（0.6 样本/秒）</text>
+  <line x1="450" y1="125" x2="508" y2="125" stroke="#5C544B" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <rect x="515" y="108" width="372" height="34" rx="4" fill="#E8D8CE" stroke="#8C6D5E"/>
+  <text x="701" y="130" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">86.27 TFLOPs（0.6 样本/秒）</text>
+
+  <!-- Row 2: FastV -->
+  <text x="28" y="198" font-size="13.5" font-weight="600" fill="#1A1714">+ FastV</text>
+  <text x="28" y="216" font-size="11.5" fill="#5C544B">F1 = 33.4</text>
+  <rect x="150" y="178" width="296" height="34" rx="4" fill="#CBD8DC" stroke="#245B6B" stroke-width="1.6"/>
+  <text x="298" y="200" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">59.28 TFLOPs（完全没省）</text>
+  <line x1="450" y1="195" x2="508" y2="195" stroke="#5C544B" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <!-- Cut mark inside decoder -->
+  <rect x="515" y="178" width="187" height="34" rx="4" fill="#E8D8CE" stroke="#8C6D5E"/>
+  <text x="608" y="200" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">43.39 TFLOPs</text>
+  <rect x="702" y="178" width="185" height="34" rx="4" fill="none" stroke="#C7BEB0" stroke-dasharray="4,3"/>
+  <text x="794" y="200" text-anchor="middle" font-size="11.5" fill="#5C544B">解码器第 2 层后剪掉约半数</text>
+
+  <!-- Row 3: DocPrune -->
+  <text x="28" y="268" font-size="13.5" font-weight="600" fill="#9E3F22">+ DocPrune</text>
+  <text x="28" y="286" font-size="11.5" fill="#9E3F22">F1 = 37.3（+1.0）</text>
+  <!-- Pre-encoder tag -->
+  <rect x="150" y="248" width="82" height="34" rx="4" fill="#245B6B"/>
+  <text x="191" y="269" text-anchor="middle" font-size="12.5" font-weight="600" fill="#FAF7F1">16.36</text>
+  <rect x="234" y="248" width="212" height="34" rx="4" fill="#FAF7F1" stroke="#245B6B" stroke-dasharray="4,3"/>
+  <text x="340" y="269" text-anchor="middle" font-size="11.5" fill="#245B6B">编码前由 BTP + QTP 省下 72.4%</text>
+  <line x1="450" y1="265" x2="508" y2="265" stroke="#5C544B" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <rect x="515" y="248" width="110" height="34" rx="4" fill="#BE5A3B"/>
+  <text x="570" y="269" text-anchor="middle" font-size="12.5" font-weight="600" fill="#FAF7F1">25.45</text>
+  <rect x="627" y="248" width="260" height="34" rx="4" fill="#FAF7F1" stroke="#BE5A3B" stroke-dasharray="4,3"/>
+  <text x="757" y="269" text-anchor="middle" font-size="11.5" fill="#9E3F22">叠加解码器内 CTP，共省 70.5%（2.0 样本/秒）</text>
+
+  <text x="28" y="314" font-size="11.5" fill="#5C544B">注：这里仅比较本文主实验中的 FastV 设置，并非概括所有视觉剪枝方法都只在解码器内工作；吞吐量为两部件分别测得。</text>
+</svg>

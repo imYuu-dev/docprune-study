@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warmpaper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="第 6 章：当表格答案列远离线索列时，探讨 QTP 局部平滑的盲区、同预算同行保护公平实验设想、Pareto 权衡思路以及全新版式迁移终测。">
+  <title>第 6 章 · 把答案移远，方法还能找到它吗？｜DocPrune 论文精读</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23BE5A3B'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' text-anchor='middle' fill='%23FAF7F1'%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <style>[data-theme]{color-scheme:light}</style>
+  <script defer src="../assets/app.js"></script>
+</head>
+<body data-stage="ch6">
+<div class="paper-grain" aria-hidden="true"></div>
+<a class="skip-link visually-hidden" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="btn-quiet" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar">
+        <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>目录</span>
+      </button>
+      <a class="brand" href="../index.html">DocPrune 论文精读 <span class="brand-sub">第 6 / 6 章</span></a>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-quiet" data-open-fig7>总图定位 (Fig. 7)</button>
+      <a class="btn-primary" href="../index.html">回到首页总览</a>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+<div class="page-shell" id="page-shell">
+  <aside class="sidebar" id="sidebar" aria-label="课程章节导航">
+    <div class="sidebar-head">
+      <span class="sidebar-title">学习路径 · 第 6 章</span>
+      <button type="button" class="btn-quiet" id="sidebar-close" aria-label="收起目录" style="min-block-size:28px;padding:2px 8px">×</button>
+    </div>
+    <div class="progress-box">
+      <div class="progress-row"><span data-progress-count>0 / 6 章已掌握</span><strong data-progress-pct>0%</strong></div>
+      <div class="progress-track"><div class="progress-fill" data-progress-bar></div></div>
+    </div>
+    <nav class="toc-nav" aria-label="全站与本章目录">
+      <div class="toc-group">
+        <ul class="toc-list">
+          <li><a href="../index.html"><span class="toc-num">00</span><span>首页与课表热身</span></a></li>
+          <li><a href="ch1.html" data-ch="ch1"><span class="toc-num">01</span><span>找到页后为何还费算力</span></a></li>
+          <li><a href="ch2.html" data-ch="ch2"><span class="toc-num">02</span><span>已有剪枝省了哪一段</span></a></li>
+          <li><a href="ch3.html" data-ch="ch3"><span class="toc-num">03</span><span>编码前怎么挑区域</span></a></li>
+          <li><a href="ch4.html" data-ch="ch4"><span class="toc-num">04</span><span>读到哪一层再继续剪</span></a></li>
+          <li><a href="ch5.html" data-ch="ch5"><span class="toc-num">05</span><span>算力、速度与精度对照</span></a></li>
+          <li>
+            <a href="ch6.html" data-ch="ch6" aria-current="page"><span class="toc-num">06</span><span>答案移远后的边界与设想</span></a>
+            <ul class="toc-sub">
+              <li><a href="#wide-table">把 Room 列移远会发生什么</a></li>
+              <li><a href="#fair-test">同预算公平对照设计</a></li>
+              <li><a href="#pareto-opt">选学：精度与延迟 Pareto 权衡</a></li>
+              <li><a href="#transfer-quiz">终章迁移挑战（新版式）</a></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-wrap" id="main-content" tabindex="-1">
+    <article class="prose-col">
+      <p class="chapter-kicker">第 6 章 · 识别方法局限、扩展研究设想与迁移验收</p>
+      <h1>把答案移远，方法还能找到它吗？</h1>
+      <div class="bridge-note"><strong>承接第 5 章：</strong>上一章我们看到，四页设置下 DocPrune 让单跳问题涨了 1.7 分，但在需要跨处联系线索的多跳问题上停在 <code>24.9 → 24.8</code>。本章从这个观察出发，把“局部相关性不够覆盖远端答案”拆成一个可控压力测试——并且<strong>严明界限：下列改进设想与实验设计均由本组提出，DocPrune 原论文并未实施或验证</strong>。</div>
+
+      <section class="quick-glossary" aria-labelledby="ch6-30s" style="margin-top:0">
+        <h2 id="ch6-30s">30 秒名词与看图速查（本章核心词）</h2>
+        <ul class="glossary-list">
+          <li><strong>局部邻域假设</strong>：QTP 默认“答案往往在问题关键词附近”，因此用二维高斯核向周边小范围扩散高分。</li>
+          <li><strong>同预算对照（Same Token Budget）</strong>：两种筛选方法每道题保留的视觉 Token 总数严格相等，避免靠“多留 Token”不公平刷分。</li>
+          <li><strong>答案格覆盖率</strong>：最终保留下来的图块中，覆盖到真实答案单元格区域的比例，用来单独诊断“有没有在编码前误删证据”。</li>
+          <li><strong>Pareto 前沿（选学）</strong>：在“更准”和“更快”两个冲突目标间，找出一组“没有其他配置能同时更快又更准”的候选方案集合。</li>
+        </ul>
+      </section>
+
+      <section id="wide-table" tabindex="-1">
+        <h2>1. 把 Room 列移远：保持问题与答案不变，局部平滑会遇到什么问题？</h2>
+        <p>回到我们最熟悉的课表。前面三列里，<code>Robotics lab</code> 和 <code>C307</code> 紧挨在一起，所以第 3 章里 QTP 的二维高斯平滑顺手就把 <code>C307</code> 罩进了保留区。</p>
+        <p>现在做一个极简的压力测试：<strong>问题仍然问“周五的机器人实验课在哪间教室”，答案仍然是 <code>C307</code></strong>，只是在 <code>Session</code> 和 <code>Room</code> 之间插入 <code>Building</code>、<code>Instructor</code>、<code>Capacity</code> 三列（就像你在真实财务报表、设备规格表或课程总表里经常看到的宽表那样）。</p>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag idea">扩展研究设想 · 宽表风险与同预算对照（论文未实施）</span>
+            <span style="color:var(--ink-muted)">点击图片可放大查看</span>
+          </div>
+          <div class="figure-frame">
+            <img src="../assets/diagrams/d6-wide-table-risk.svg" alt="宽表远端答案格风险与同预算同行保护对照方案图" data-zoom>
+          </div>
+          <figcaption><strong>读图要点：</strong>上排展示标准 QTP 的盲区——二维高斯核只在二维平面按欧氏距离向四周扩散，它不知道表格中“同一行跨越三列之后依然与行首线索存在逻辑对应关系”，因此远端的 <code>C307</code> 很容易跌破阈值 <em>τ</em><sub>qst</sub>（你可以在 <a href="ch3.html#lab-qtp">第 3 章交互实验室 2</a> 点“答案列移远”亲自复现这一现象）。</figcaption>
+        </figure>
+
+        <div class="callout">
+          <p class="callout-title">先划清两个概念：论文多跳结果 vs 本组跨列假设</p>
+          <p>论文 Table 2 中的 <strong>Multi-hop（多跳问题，四页 F1 24.9 → 24.8）</strong> 指需要串联多条事实才能推理的问题，跨列读表格并不等同于多跳问题。多跳结果只是提醒我们“当线索与答案在空间上分散时，值得检验模型到底留下了什么”；而下面这套宽表测试与改进思路，则是本组提出的<strong>可控研究设想，尚未在真实模型上跑出实测结果</strong>。</p>
+        </div>
+      </section>
+
+      <section id="fair-test" tabindex="-1">
+        <h2>2. 假设与公平对照：在相同视觉 Token 预算下，保护同行远端格是否值得？</h2>
+        <p><strong>核心假设：</strong>如果把视觉 Token 总预算锁死，从原有 QTP 保留名额里划出一小部分比例，专门按表格行结构分配给“高分线索所在行”的远端单元格，那么在宽表场景下，答案格的保留率与最终 F1 可能会高于标准局部平滑。</p>
+        <p>但怎么检验才能做到严谨、可推翻、不靠“偷加 Token 数量”赢比赛？必须按下面四条硬条件设计公平对照实验：</p>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-fair-design">
+          <table class="data-table">
+            <caption id="tbl-fair-design">表 6-1：同预算同行远端保护对照实验设计（本组研究设想，未执行）</caption>
+            <thead>
+              <tr>
+                <th scope="col">实验环节</th>
+                <th scope="col">具体控制方式</th>
+                <th scope="col">防止什么偏差</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1. 隔离变量</th>
+                <td>固定检索页、问答模型与分辨率，只交换列顺序生成窄表和宽表对</td>
+                <td>排除检索页差异或字体字号改变带来的干扰</td>
+              </tr>
+              <tr>
+                <th scope="row">2. 数据防泄漏</th>
+                <td>按原始表格分组切分开发集和测试集，不让同一张表的变体跨集</td>
+                <td>防止模型靠记住同表文字导致测试虚高</td>
+              </tr>
+              <tr class="row-highlight">
+                <th scope="row">3. 固定每题预算</th>
+                <td>以原 QTP 每题实际保留 Token 数为配额，同行保护从该配额内切分</td>
+                <td>杜绝靠多留视觉 Token 换取不公平涨分</td>
+              </tr>
+              <tr>
+                <th scope="row">4. 上限与实测分离</th>
+                <td>先测人工行标注看理论上限，再测自动行检测算真实部署成本</td>
+                <td>区分“思路本身有效”还是“行检测太慢太不准”</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><strong>三项共同验收指标与明确的可推翻条件：</strong></p>
+        <ol>
+          <li><strong>答案格覆盖率</strong>（答案单元格内保留的图块占原答案格图块的比例）：先确认改动到底有没有把 <code>C307</code> 留下来。如果覆盖率提高了，但 F1 没有改善，说明瓶颈可能出在行标题/列标题被误删，或是解码器本身的表格推理能力限制。</li>
+          <li><strong>最终问答 F1</strong>：检验保住远端证据后，回答准确度是否真的提升，且不能把窄表上的表现拉低。</li>
+          <li><strong>完整端到端延迟（必须计入行检测与筛选开销）</strong>：回想第 5 章 DivPrune 的教训！如果找出表格行坐标所花的时间抵消了甚至超过了剪枝省下的计算时间，就必须如实报告速度代价，绝不能宣称整体提速。</li>
+        </ol>
+      </section>
+
+      <section id="pareto-opt" tabindex="-1">
+        <h2>3. 选学区：多预算下的精度与延迟权衡（Pareto 思路）</h2>
+        <details class="fold">
+          <summary>展开选学：怎样在不同预算与同行配额下比较“更准”与“更快”的权衡？</summary>
+          <div class="fold-body">
+            <p>实际部署时，团队面对的往往不是单一固定预算：有的场景要求极快响应、愿意接受轻微精度损失，有的场景要求尽量不漏表格细节。既然“提高问答 F1”和“压低端到端延迟”彼此制约，可以在<strong>开发集</strong>上系统扫描不同的视觉 Token 总预算 <em>B</em> 以及同行远端配额比例 <em>α</em>，把每一组配置的（完整延迟，问答 F1）画在二维平面上。</p>
+            <p>在这张图上，凡是<strong>没有任何其他方案能同时比它更快且更准</strong>的点，连起来就是所谓的 <strong>Pareto 前沿（帕累托前沿）</strong>。按业务延迟上限在开发集前沿上选定配置后，再冻结全部参数去测试集做一次性验证，就能公正比较标准 QTP 与同行保护策略在不同速度档位下的真实优势区间。<strong>再次注明：这一多目标权衡实验是本组扩展设想，DocPrune 原论文并未实施该优化。</strong></p>
+          </div>
+        </details>
+
+        <details class="fold">
+          <summary>课堂讲法与可能追问（供汇报备课，不影响独立自学）</summary>
+          <div class="fold-body">
+            <p><strong>收尾回扣课表的顺口讲法：</strong>“回到这间 C307 教室。人能很快找到它，是因为知道先定位哪一行，再顺着这行读到最右边。DocPrune 给我们的启发是，模型每走一步手里能用的依据都在变——最早靠像素底色（BTP），检索后靠问题相关性（QTP），进解码器后靠内部隐藏状态（CTP）。我们最想接着验证的，就是不增加总 Token 预算的前提下，怎么护住那些离问题词很远的表格答案。”</p>
+            <p><strong>可能追问：“你们复现完这个实验了吗？”</strong> 答：没有。这里明确标注为基于论文局限提出的可验证实验方案，没有声称已完成复现或测得收益。</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="transfer-quiz" tabindex="-1">
+        <h2>4. 终章迁移挑战：换一份完全不同的文档版式，检验你真的学懂了吗？</h2>
+        <p>脱离课表，看一个真实科研与工程里常见的新场景：<strong>一页双栏排版的半导体器件数据手册（Datasheet）</strong>。左栏上方是产品简介，左栏底部写着文字线索 “Typical operating voltage is listed in Figure 4 on the right”；而真正的电压曲线图和数值标尺（答案 <code>3.3 V</code>）印在<strong>右栏最顶端</strong>，并且曲线标签用的是很浅的灰色细字。问题问：<em>What is the typical operating voltage?</em></p>
+
+        <div class="quiz-box" data-quiz data-answer="b">
+          <form>
+            <fieldset>
+              <legend>迁移题 1（定位风险环节）：把 DocPrune 直接用在这页双栏数据手册上，下面哪一条风险诊断最准确？</legend>
+              <label class="quiz-opt">
+                <input type="radio" name="t1" value="a" data-explain="不对。BTP 是基于灰度众数筛空白的，恰恰容易把浅灰细字误判成背景像素（尤其当容差 τ_e 偏大时）；另外左栏底部与右栏顶部的二维距离很远，QTP 高斯平滑很难从左栏底部跨栏盖到右栏顶部。">
+                <span>A. BTP 和 QTP 都会稳稳保住右栏顶端的浅灰 3.3 V 标签，唯一风险只在语言解码器内部。</span>
+              </label>
+              <label class="quiz-opt">
+                <input type="radio" name="t1" value="b" data-explain="完全正确！你把三道筛子的失效机制都迁移对了：① 浅灰细字接近底色，在 BTP 像素阈值阶段存在误删风险；② 线索在左栏底部而图在右栏顶部，二维距离远且 3.3 V 不在问题里，QTP 的局部高斯平滑难以跨栏覆盖；③ 即使前两步幸存，若 CTP 理解阈值设太低而在浅层过早触发，模型还没建立“左栏文字指向右栏 Figure 4”的关联也会误删答案。">
+                <span>B. 浅灰细字在 BTP 有被错判为背景的风险；线索在左栏底而图在右栏顶，超出 QTP 局部高斯平滑半径；且 CTP 若触发过早，模型来不及建立跨栏引用就可能误剪答案。</span>
+              </label>
+              <label class="quiz-opt">
+                <input type="radio" name="t1" value="c" data-explain="不对。检索阶段（Stage 1）已经选出了这一页，但问答侧的视觉编码器之前仍会跑 BTP 和 QTP，因此跨栏距离与浅灰笔画的影响发生在单页视觉裁剪阶段，不能靠多检索几页自动解决。">
+                <span>C. 只要把检索页数 K 从 1 改成 4，不需要改动任何阈值，BTP 和 QTP 就能自动把右栏顶端的浅灰标签留下来。</span>
+              </label>
+            </fieldset>
+            <div class="lab-controls">
+              <button type="submit" class="btn-primary">检查判断</button>
+              <button type="button" class="btn-quiet" data-quiz-reset>重做</button>
+            </div>
+            <div class="quiz-feedback" data-quiz-feedback aria-live="polite"></div>
+          </form>
+        </div>
+
+        <div class="quiz-box" data-quiz data-answer="a">
+          <form>
+            <fieldset>
+              <legend>迁移题 2（系统效率判断）：假设你给 DocPrune 加上一个“跨栏图表引用检测器”，上线测试发现解码器 TFLOPs 降低了 65%，但单请求总耗时反而比原版慢了 15%。你会如何解读？</legend>
+              <label class="quiz-opt">
+                <input type="radio" name="t2" value="a" data-explain="正确！这与论文里 DivPrune 的反例同源：理论计算量（TFLOPs）只看模型主体运算，没有把额外检测器的运行时间、显存搬运和同步开销算进去；必须分模块实测端到端延迟，决定是否简化检测器或接受权衡。">
+                <span>A. 新增检测器本身的推理与筛选开销吃掉了剪枝省下的计算时间；需要分模块做端到端计时，而不能只拿 TFLOPs 下降 65% 宣称系统变快。</span>
+              </label>
+              <label class="quiz-opt">
+                <input type="radio" name="t2" value="b" data-explain="不对。只要计算流里引入了高延迟或串行阻塞的前置模块，即便主体 TFLOPs 降了 65%，实测总耗时完全可能反增，这并非计时器必然出错。">
+                <span>B. 只要 TFLOPs 降了 65%，实测时间逻辑上不可能变慢，一定是计时脚本写错了。</span>
+              </label>
+              <label class="quiz-opt">
+                <input type="radio" name="t2" value="c" data-explain="不对。把注意力阈值调高到让解码器删除所有问题文本既违反 CTP 只裁视觉 Token 的设计，也不能消除前置检测器本身的耗时。">
+                <span>C. 应该把 CTP 的注意力阈值调高，顺便把问题文本 Token 也删掉来补回延迟。</span>
+              </label>
+            </fieldset>
+            <div class="lab-controls">
+              <button type="submit" class="btn-primary">检查判断</button>
+              <button type="button" class="btn-quiet" data-quiz-reset>重做</button>
+            </div>
+            <div class="quiz-feedback" data-quiz-feedback aria-live="polite"></div>
+          </form>
+        </div>
+      </section>
+
+      <div class="callout indigo">
+        <p class="callout-title">全站收束：检验你现在能否独立把 DocPrune 讲给别人听</p>
+        <p>合上页面后，试着用 3 分钟顺着 <strong>C307 课表</strong>讲出四件事：① 为什么找到页后编码器仍很费算力，FastV 省了哪段又漏了哪段；② QTP 怎么不重跑大模型就在编码前用上问题信息，插值和平滑各干什么；③ CTP 哪一步选层、哪一步选 Token，72 为何不是 72% 置信度；④ DivPrune 为什么少算反而慢，以及宽表把答案移远时局部平滑会遇到什么边界。如果这四件事都能顺口讲通，你就真正读透这篇 CVPR 2026 论文了。</p>
+      </div>
+
+      <footer class="chapter-foot">
+        <div class="chapter-done-bar">
+          <span>恭喜完成 6 章全部精读！点击右侧按钮可在本机记录完成状态。</span>
+          <button type="button" class="btn-quiet" data-mark-chapter="ch6" aria-pressed="false">标记本章已掌握</button>
+        </div>
+        <nav class="next-prev-nav" aria-label="章节切换">
+          <a class="nav-link-card" href="ch5.html"><small>← 上一章</small><strong>第 5 章：少算、跑得快、答得准能否同时成立</strong></a>
+          <a class="nav-link-card next" href="../index.html"><small>回到全站总览 →</small><strong>首页：课表热身、进度与 Fig. 7 总图</strong></a>
+        </nav>
+      </footer>
+    </article>
+  </main>
+</div>
+
+<dialog id="figure-lightbox" class="modal-dialog" closedby="any" aria-labelledby="lightbox-caption">
+  <div class="modal-head">
+    <strong id="lightbox-caption">图表放大预览</strong>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-quiet" id="lightbox-zoom-toggle">100% 原尺寸</button>
+      <button type="button" class="btn-quiet" id="lightbox-close">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="modal-body"><img id="lightbox-img" alt=""></div>
+</dialog>
+
+<dialog id="fig7-modal" class="modal-dialog" closedby="any" aria-labelledby="fig7-modal-title">
+  <div class="modal-head">
+    <strong id="fig7-modal-title">DocPrune 全景总图（Fig. 7）· 当前位于第 6 章（远列边界与扩展设想）</strong>
+    <button type="button" class="btn-quiet" id="fig7-modal-close">回到原处继续</button>
+  </div>
+  <div class="modal-body">
+    <img src="../assets/paper/fig7.png" alt="DocPrune 论文 Fig. 7 全景总图">
+    <div class="fig7-jump-grid">
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch1" href="ch1.html"><strong>第 1 章 · 找页与分块</strong>两阶段公式 1–2</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch2" href="ch2.html"><strong>第 2 章 · 编码器瓶颈</strong>FastV 对照与三大观察</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch3" href="ch3.html#btp"><strong>第 3 章 · BTP &amp; QTP</strong>编码前双筛选实验室</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch4" href="ch4.html#ctp"><strong>第 4 章 · CTP 逐层剪枝</strong>末位范数与注意力裁剪</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch5" href="ch5.html"><strong>第 5 章 · 实验与反例</strong>Tables 2 / 4 / 5 / 6</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch6" href="ch6.html"><strong>第 6 章 · 远列边界</strong>同预算设想与迁移挑战</a>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

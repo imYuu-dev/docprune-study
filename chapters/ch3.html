@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warmpaper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="第 3 章：深入视觉编码器之前的两道筛选——BTP 背景剪枝（式 3–4）与 QTP 问题感知剪枝（式 5–7），内含两个可手算验证的交互实验室。">
+  <title>第 3 章 · 进入问答视觉编码器之前，怎么挑区域？｜DocPrune 论文精读</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23BE5A3B'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' text-anchor='middle' fill='%23FAF7F1'%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <style>[data-theme]{color-scheme:light}</style>
+  <script defer src="../assets/app.js"></script>
+  <script defer src="../assets/widgets.js"></script>
+</head>
+<body data-stage="ch3">
+<div class="paper-grain" aria-hidden="true"></div>
+<a class="skip-link visually-hidden" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="btn-quiet" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar">
+        <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>目录</span>
+      </button>
+      <a class="brand" href="../index.html">DocPrune 论文精读 <span class="brand-sub">第 3 / 6 章</span></a>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-quiet" data-open-fig7>总图定位 (Fig. 7)</button>
+      <a class="btn-primary" href="ch4.html">第 4 章 →</a>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+<div class="page-shell" id="page-shell">
+  <aside class="sidebar" id="sidebar" aria-label="课程章节导航">
+    <div class="sidebar-head">
+      <span class="sidebar-title">学习路径 · 第 3 章</span>
+      <button type="button" class="btn-quiet" id="sidebar-close" aria-label="收起目录" style="min-block-size:28px;padding:2px 8px">×</button>
+    </div>
+    <div class="progress-box">
+      <div class="progress-row"><span data-progress-count>0 / 6 章已掌握</span><strong data-progress-pct>0%</strong></div>
+      <div class="progress-track"><div class="progress-fill" data-progress-bar></div></div>
+    </div>
+    <nav class="toc-nav" aria-label="全站与本章目录">
+      <div class="toc-group">
+        <ul class="toc-list">
+          <li><a href="../index.html"><span class="toc-num">00</span><span>首页与课表热身</span></a></li>
+          <li><a href="ch1.html" data-ch="ch1"><span class="toc-num">01</span><span>找到页后为何还费算力</span></a></li>
+          <li><a href="ch2.html" data-ch="ch2"><span class="toc-num">02</span><span>已有剪枝省了哪一段</span></a></li>
+          <li>
+            <a href="ch3.html" data-ch="ch3" aria-current="page"><span class="toc-num">03</span><span>编码前怎么挑区域</span></a>
+            <ul class="toc-sub">
+              <li><a href="#btp">BTP：用像素底色筛空白</a></li>
+              <li><a href="#lab-btp">交互 1：分块与 BTP 算例</a></li>
+              <li><a href="#qtp">QTP：复用检索特征找线索</a></li>
+              <li><a href="#lab-qtp">交互 2：QTP 相关性地图</a></li>
+              <li><a href="#ch3-quiz">本章自测</a></li>
+            </ul>
+          </li>
+          <li><a href="ch4.html" data-ch="ch4"><span class="toc-num">04</span><span>读到哪一层再继续剪</span></a></li>
+          <li><a href="ch5.html" data-ch="ch5"><span class="toc-num">05</span><span>算力、速度与精度对照</span></a></li>
+          <li><a href="ch6.html" data-ch="ch6"><span class="toc-num">06</span><span>答案移远后的边界与设想</span></a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-wrap" id="main-content" tabindex="-1">
+    <article class="prose-col">
+      <p class="chapter-kicker">第 3 章 · 问答视觉编码器之前的两道筛选</p>
+      <h1>进入问答视觉编码器之前，怎么挑区域？</h1>
+      <div class="bridge-note"><strong>承接第 2 章：</strong>我们刚刚从 Fig. 7 看到，DocPrune 之所以能把视觉编码器的计算量砍掉 72.4%，靠的是在视觉编码器之前串联了 <strong>BTP</strong> 和 <strong>QTP</strong>。本章我们拆开这两道筛子：不靠文字识别，怎么分清空白和笔画？不重跑大模型，又怎么知道哪行课表跟问题有关？</div>
+
+      <section class="quick-glossary" aria-labelledby="ch3-30s" style="margin-top:0">
+        <h2 id="ch3-30s">30 秒名词与看图速查（本章核心词）</h2>
+        <ul class="glossary-list">
+          <li><strong>灰度众数 <em>m</em></strong>：整页转成灰度图后出现次数最多的灰度值，用来自动代表这页纸的底色（不硬写纯白 255）。</li>
+          <li><strong>像素容差 τ<sub>e</sub> 与块阈值 τ<sub>bg</sub></strong>：前者判断单个像素像不像底色，后者决定整块背景像素比例超过多少就整块删掉。</li>
+          <li><strong>余弦相似度 cos(·,·)</strong>：衡量两个向量方向是否一致的数值（−1 到 1），方向越接近得分越高。</li>
+          <li><strong>双线性插值 vs 高斯平滑</strong>：插值是为了对齐不同模型的网格尺寸；平滑是为了把高分扩散到相邻位置，保护紧挨线索的答案。</li>
+        </ul>
+      </section>
+
+      <section id="btp" tabindex="-1">
+        <h2>1. BTP：从一块页边和一块有笔画的图像开始</h2>
+        <p>设想你把课表放大到只剩两小块：左边是一块浅灰色的页边空白，右边切到了教室号 <code>C307</code> 的一角。此时还没有跑任何文字识别或视觉大模型，怎样只靠像素值把左边删掉、把右边留下？</p>
+        <p>作者的办法非常直接：先把整页彩色图 <em>I</em> 切成互不重叠的 <em>P×P</em> 像素块，转成灰度图 <em>t̂</em><sub>i</sub>，统计<strong>整页出现最频繁的灰度值（众数 <em>m</em>）</strong>作为背景底色。这样做的好处是即使扫描纸张发灰或偏黄，也能自动适应，不用写死“纯白才是背景”。随后数一数每个块里有多少比例的像素接近这个底色，写成背景比例 <em>R</em><sub>i</sub>：</p>
+
+        <div class="formula-box">
+          <div class="formula-eq">
+            <span class="eq-num">式 (3)</span>
+            <em>R</em><sub>i</sub> =
+            <span class="frac"><span>1</span><span><em>P</em><sup>2</sup></span></span>
+            ∑<sub><em>p</em>=1..<em>P</em><sup>2</sup></sub>
+            <strong>1</strong>[ | <em>t̂</em><sub>i</sub><sup>(<em>p</em>)</sup> − <em>m</em> | &lt; <em>τ</em><sub>e</sub> ]
+          </div>
+          <div class="formula-eq" style="border-top:1px dashed var(--line);margin-top:8px;padding-top:12px">
+            <span class="eq-num">式 (4)</span>
+            <em>T̃</em> = { <em>t</em><sub>i</sub> ∈ <em>T</em> | <em>R</em><sub>i</sub> ≤ <em>τ</em><sub>bg</sub> }
+          </div>
+          <ul class="formula-vars">
+            <li><strong><em>t̂</em><sub>i</sub><sup>(<em>p</em>)</sup> 与 <em>m</em></strong>：第 <em>i</em> 个块里第 <em>p</em> 个像素的灰度值，以及整页像素灰度的众数（主背景色）。</li>
+            <li><strong><em>τ</em><sub>e</sub>（像素容差）</strong>：允许纸张有轻微底色起伏。只要单个像素与 <em>m</em> 的差值小于 <em>τ</em><sub>e</sub>，指示函数 <strong>1</strong>[·] 就记为 1（算背景像素），否则记为 0。</li>
+            <li><strong><em>R</em><sub>i</sub> 与 <em>τ</em><sub>bg</sub>（块阈值）</strong>：<em>R</em><sub>i</sub> 是该块中背景像素所占比例（0 到 1）。按式 (4)，只要 <em>R</em><sub>i</sub> ≤ <em>τ</em><sub>bg</sub> 就保留这块；一旦超过 <em>τ</em><sub>bg</sub> 就整块删掉。<em>τ</em><sub>bg</sub> 调得越低，删掉的块越多。</li>
+          </ul>
+        </div>
+        <p>别忘了回看 <a href="ch2.html#fig7-walk">Fig. 7</a>：<strong>BTP 在检索阶段和问答阶段两处都可以使用</strong>，因为两个阶段的视觉编码器入口收到的都是整页图像。</p>
+      </section>
+
+      <section class="lab-box wide-block" id="lab-btp" aria-labelledby="lab-btp-title">
+        <div class="lab-header">
+          <h3 id="lab-btp-title">交互实验室 1：文档分块与 BTP 像素判断（100 像素边界手算例）</h3>
+          <span class="source-tag sim">教学模拟 · 逐像素实时重算 R<sub>i</sub></span>
+        </div>
+        <p style="font-size:15px;margin-bottom:10px">左侧模拟课表局部的 12 个像素块（已默认选中含 5 个笔画像素的 <strong>C307 算例块</strong>，10×10 = 100 像素）。先试试下方三个阈值按钮观察 <code>R = 0.95</code> 在 <code>0.90 / 0.95 / 0.98</code> 时的去留，再试着点“浅印备注”并调大像素容差 <code>τ_e</code>，观察背景比例如何真实变化。</p>
+
+        <div class="lab-controls" role="group" aria-label="BTP 算例预设">
+          <button type="button" class="seg-btn" data-btp-preset="0.90">算例：τ_bg = 0.90（删除）</button>
+          <button type="button" class="seg-btn" data-btp-preset="0.95">算例：τ_bg = 0.95（边界保留）</button>
+          <button type="button" class="seg-btn" data-btp-preset="0.98">算例：τ_bg = 0.98（保留）</button>
+          <button type="button" class="seg-btn" data-btp-preset="faint">观察风险：浅印字 + 高容差</button>
+          <button type="button" class="seg-btn" data-btp-preset="reset">重置</button>
+        </div>
+
+        <div class="slider-grid">
+          <div class="slider-field">
+            <div class="slider-top"><label for="btp-tau-e">像素容差 τ<sub>e</sub>（判定单像素像不像底色 248）</label><strong data-btp-tau-e-val>5</strong></div>
+            <input id="btp-tau-e" type="range" min="1" max="35" step="1" value="5">
+          </div>
+          <div class="slider-field">
+            <div class="slider-top"><label for="btp-tau-bg">背景比例上限 τ<sub>bg</sub>（按式 4：R ≤ τ<sub>bg</sub> 保留）</label><strong data-btp-tau-bg-val>0.90</strong></div>
+            <input id="btp-tau-bg" type="range" min="0.70" max="1.00" step="0.01" value="0.90">
+          </div>
+        </div>
+
+        <div class="btp-split">
+          <div>
+            <p style="font-family:var(--font-ui);font-size:13px;color:var(--ink-muted);margin:0 0 6px"><strong>步骤 A：点击任意图像块查看内部像素</strong>（实线绿底 = 保留，虚线灰底 = 删除）</p>
+            <div class="btp-patch-grid" data-btp-patches role="group" aria-label="课表局部 12 个图像块"></div>
+            <p class="table-note" style="margin:8px 0 0" data-btp-summary aria-live="polite"></p>
+          </div>
+          <div>
+            <p style="font-family:var(--font-ui);font-size:13px;color:var(--ink-muted);margin:0 0 6px"><strong>步骤 B：当前选中块的 10×10 像素放大</strong>（红细框 = 判为背景，蓝框 = 判为前景笔画）</p>
+            <div class="pixel-zoom-grid" data-btp-pixels aria-label="10 乘 10 像素灰度网格"></div>
+          </div>
+        </div>
+
+        <div class="lab-status" data-btp-readout aria-live="polite"></div>
+
+        <div class="callout warn" style="margin:14px 0 0;font-size:14.5px">
+          <p class="callout-title">别把“灰度图块数”直接当成“后续视觉 Token 数”</p>
+          <p>在 Qwen2-VL 里，视觉编码器后接了一个 <code>2×2</code> 空间合并层（每 4 个相邻 14×14 像素块合并成 1 个视觉 Token）。因此实际部署时（论文补充材料 §1 与官方 <code>compression.py</code> 均已核实），DocPrune 按 <code>2×2</code> 块组一起做保留判断：只要 4 个小块里有任何 1 块含前景，整组 4 块一起留下，避免破坏空间合并器的网格对齐。</p>
+        </div>
+      </section>
+
+      <section id="qtp" tabindex="-1">
+        <h2>2. QTP：空白删完后，为什么周一那行还在？怎么在编码前用上问题信息？</h2>
+        <p>做完 BTP 之后，课表四周的页边空白确实没了，可第一行 <code>Monday / Robotics lab / B112</code> 印得清清楚楚，所以被原封不动地留了下来。对“周五的实验课在哪间教室”这个问题来说，周一这行和周二的计算机视觉课都是多余负担。</p>
+        <p>可这里藏着一个看似矛盾的难题：<strong>想在问答视觉编码器读图之前就挑出跟问题相关的区域，如果不先看图，模型怎么知道哪行跟问题有关？</strong>如果为此再专门请一个视觉大模型把整页读一遍，省下来的算力岂不又花回去了？</p>
+        <p>答案就藏在 Fig. 7 中间跨过来的那根连线上：<strong>阶段一检索器（ColPali）在帮你挑出前 K 页时，早就把每一页文档的局部向量 <em>E</em><sub>doc</sub> 和问题的词元向量 <em>E</em><sub>qst</sub> 算好了。</strong>QTP 直接把这批现成特征拿来复用，省掉重算：</p>
+
+        <div class="formula-box">
+          <div class="formula-eq">
+            <span class="eq-num">式 (5)</span>
+            <em>s</em><sub>i</sub> = ∑<sub><em>j</em>=1..<em>N</em><sub>qst</sub></sub> cos( <em>e</em><sub>i</sub><sup>doc</sup> , <em>e</em><sub>j</sub><sup>qst</sup> )
+          </div>
+          <div class="formula-eq" style="border-top:1px dashed var(--line);margin-top:8px;padding-top:12px">
+            <span class="eq-num">式 (6)–(7)</span>
+            <em>S'</em> = <em>G</em><sub><em>σ</em></sub> ∗ <em>S</em> &nbsp;&nbsp;，&nbsp;&nbsp;
+            <em>T̃</em> = { <em>t</em><sub>i</sub> ∈ <em>T</em> | <em>S'</em><sub>i</sub> ≥ <em>τ</em><sub>qst</sub> }
+          </div>
+          <ul class="formula-vars">
+            <li><strong><em>e</em><sub>i</sub><sup>doc</sup> 与 <em>e</em><sub>j</sub><sup>qst</sup></strong>：检索阶段算好的第 <em>i</em> 个文档位置嵌入与第 <em>j</em> 个问题词元嵌入（维度均为 <em>C</em>）。</li>
+            <li><strong><em>s</em><sub>i</sub>（式 5）</strong>：固定文档上的一个位置，拿它的向量逐一和问题里每个词元算余弦相似度再<strong>求和</strong>，所有位置拼成相关性地图 <em>S</em>。</li>
+            <li><strong>双线性插值（网格对齐）</strong>：检索模型和问答模型切的网格大小常常不一样（例如 ColPali 用 32×32，而 Qwen2-VL 按动态分辨率分块）。所以必须先用双线性插值把分数图 <em>S</em> 缩放到问答编码器的目标网格尺寸。</li>
+            <li><strong>高斯平滑 <em>G</em><sub><em>σ</em></sub> ∗ <em>S</em>（式 6）</strong>：这一步和插值解决的是<strong>完全不同的问题</strong>。插值解决“格子数量对不上”，平滑解决“答案（如 C307）本身没出现在问题里，原始得分很低，但通常紧挨着问题关键词”。用二维高斯核卷积可以把高分扩散到周围邻域，同时压低局部噪点。</li>
+            <li><strong>阈值筛选 <em>τ</em><sub>qst</sub>（式 7）</strong>：最后只保留平滑后得分 <em>S'</em><sub>i</sub> ≥ <em>τ</em><sub>qst</sub> 的位置（与 BTP 前景掩码取交集），送入问答视觉编码器。</li>
+          </ul>
+        </div>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag sim">中文教学原理图（拆解 QTP 跨阶段复用与两步处理）</span>
+            <span style="color:var(--ink-muted)">点击图片可放大</span>
+          </div>
+          <div class="figure-frame">
+            <img src="../assets/diagrams/d3-btp-qtp-flow.svg" alt="QTP 四步流程：复用阶段一检索嵌入、余弦相似度求和、双线性插值对齐、二维高斯平滑与阈值筛选" data-zoom>
+          </div>
+          <figcaption><strong>记住这一刀切分：</strong>双线性插值负责“尺寸对齐”，高斯平滑负责“邻域保护”。没有平滑，像 <code>C307</code> 这样没出现在问题里的答案格很可能会在式 (7) 中直接被删掉。</figcaption>
+        </figure>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag paper">论文原图 · Fig. 8（三模块总览）与 Fig. 9（高斯平滑效果）</span>
+            <span style="color:var(--ink-muted)">Choi et al., CVPR 2026, PDF 第 5 页（点击可放大）</span>
+          </div>
+          <div class="figure-grid-2">
+            <div class="figure-frame">
+              <img src="../assets/paper/fig8.png" alt="论文 Fig. 8 原图：BTP、QTP 与 CTP 三个模块的内部计算流" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=5">
+            </div>
+            <div class="figure-frame">
+              <img src="../assets/paper/fig9.png" alt="论文 Fig. 9 原图：高斯平滑前（S）只在关键词附近有零星亮点，平滑后（S'）把相邻红色答案区域包进高分区" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=5">
+            </div>
+          </div>
+          <figcaption><strong>对照看 Fig. 9：</strong>左子图 (a) 是平滑前的 <em>S</em>，蓝色问题线索 <code>piranha 2</code> 处很亮，但紧挨着它的红色答案区偏暗；右子图 (b) 做完高斯平滑得到 <em>S'</em> 后，高分区自然铺开了周边邻域，把答案也罩了进来。</figcaption>
+        </figure>
+      </section>
+
+      <section class="lab-box wide-block" id="lab-qtp" aria-labelledby="lab-qtp-title">
+        <div class="lab-header">
+          <h3 id="lab-qtp-title">交互实验室 2：QTP 相关性地图、手算追踪与“答案列移远”实验</h3>
+          <span class="source-tag sim">教学模拟热图 · 自拟 4 维向量（非真实大模型前向输出）</span>
+        </div>
+        <p style="font-size:15px;margin-bottom:8px" data-qtp-question></p>
+        <p style="font-family:var(--font-ui);font-size:13px;color:var(--keep);margin:0 0 12px" data-qtp-btp-note></p>
+
+        <div class="lab-controls" role="group" aria-label="切换问题与表格宽度">
+          <button type="button" class="seg-btn" data-qtp-q="friday" aria-pressed="true">问题 A：周五实验课（答案 C307）</button>
+          <button type="button" class="seg-btn" data-qtp-q="monday" aria-pressed="false">问题 B：周一实验课（答案 B112）</button>
+          <button type="button" class="seg-btn accent-btn" data-qtp-layout="narrow" aria-pressed="true">标准 3 列课表</button>
+          <button type="button" class="seg-btn accent-btn" data-qtp-layout="wide" aria-pressed="false">答案列移远（6 列宽表）</button>
+          <button type="button" class="seg-btn" data-qtp-reset>重置</button>
+        </div>
+
+        <div class="lab-controls" role="group" aria-label="分步查看中间结果">
+          <button type="button" class="seg-btn" data-qtp-stage="btp" aria-pressed="false">1. 仅看 BTP 输出</button>
+          <button type="button" class="seg-btn" data-qtp-stage="raw" aria-pressed="false">2. 原始余弦和 S（式 5）</button>
+          <button type="button" class="seg-btn" data-qtp-stage="smooth" aria-pressed="false">3. 插值 + 平滑 S'（式 6）</button>
+          <button type="button" class="seg-btn" data-qtp-stage="final" aria-pressed="true">4. 阈值筛选结果（式 7）</button>
+        </div>
+
+        <div class="slider-grid">
+          <div class="slider-field">
+            <div class="slider-top"><label for="qtp-sigma">高斯平滑半径 σ（设 0 可看“不平滑”后果）</label><strong data-qtp-sigma-val>1.60</strong></div>
+            <input id="qtp-sigma" type="range" min="0.00" max="2.80" step="0.05" value="1.60">
+          </div>
+          <div class="slider-field">
+            <div class="slider-top"><label for="qtp-tau">相关性阈值 τ<sub>qst</sub>（保留 S' ≥ τ<sub>qst</sub>）</label><strong data-qtp-tau-val>0.30</strong></div>
+            <input id="qtp-tau" type="range" min="0.10" max="0.75" step="0.01" value="0.30">
+          </div>
+        </div>
+
+        <div class="qtp-grid-wrap" data-qtp-grid aria-label="QTP 相关性热图交互表格"></div>
+        <div class="lab-status" data-qtp-status aria-live="polite"></div>
+
+        <details class="fold" open style="margin-top:14px">
+          <summary>展开当前选中格的完整手算过程（点击热图中任意单元格可切换）</summary>
+          <div class="fold-body">
+            <p style="font-size:13.5px;color:var(--ink-muted);margin-bottom:8px">教学向量约定：每个位置和词元均为 4 维单位向量（四个坐标轴示意对应 <code>[周一, 周五, 实验课, 非问题词/中性]</code>），真实模型则是高维学得嵌入，且各维不对应人工标签。这里展示的求和、双线性插值（3×C → 6×2C）、反射边界二维高斯卷积与归一化均为浏览器实时精确计算。</p>
+            <div class="math-trace" data-qtp-trace aria-live="polite"></div>
+          </div>
+        </details>
+      </section>
+
+      <details class="fold">
+        <summary>官方公开实现补充说明（已核验 mlvlab/DOCPRUNE/compression.py）</summary>
+        <div class="fold-body">
+          <p>核对官方仓库 <code>src/m3docrag/DocPrune/compression.py</code> 与 <code>modeling_qwen2_vl.py</code> 可知三个工程细节：第一，BTP 实际在代码中以 <code>14×14</code> 块计算灰度并按 <code>2×2</code> 合并组取“任一子块为前景即整组保留”，且边界判断写为 <code>|x − m| ≤ τ_e</code> 与 <code>bg_ratio &lt; τ_bg</code>（与论文式 3–4 的 <code>&lt;</code>、<code>≤</code> 存在极细微的等号写法差别，教学算例以正式论文式 3–4 为准）。第二，QTP 在代码中将 32×32 检索分数图经双线性插值缩放后，用 <code>45×45</code> 反射填充高斯核平滑并做最小-最大归一化到 <code>[0, 1]</code>。第三，如果极端情况下所有视觉块都被筛光，<code>modeling_qwen2_vl.py</code> 会保留 4 个角点位置作为保底输入防止空张量报错。</p>
+        </div>
+      </details>
+
+      <details class="fold">
+        <summary>课堂讲法与可能追问（供汇报备课，不影响独立自学）</summary>
+        <div class="fold-body">
+          <p><strong>怎么顺口讲清 QTP 的两步：</strong>“把文档位置向量和问题里每个词的向量算余弦相似度再加起来，就得到原始相关性图。但这张图还差两步：先做双线性插值，因为找页和读页两个模型切的格子数不同；再做高斯平滑，让关键词周围的格子也分到分数，这样紧挨着的教室号 C307 才不会被误删。”</p>
+          <p><strong>可能追问：“把问题从周五换成周一，BTP 和 QTP 谁会变？”</strong> 答：课表像素没变，所以只看灰度的 BTP 输出不变；问题向量变了，所以 QTP 留下的区域会从周五这行切到周一那行。</p>
+        </div>
+      </details>
+
+      <section id="ch3-quiz" class="quiz-box" data-quiz data-answer="b" tabindex="-1">
+        <form>
+          <fieldset>
+            <legend>第 3 章自测：下面哪种情况最直接揭示了 QTP 为什么要做“高斯平滑”，以及它的结构局限是什么？</legend>
+            <label class="quiz-opt">
+              <input type="radio" name="ch3q" value="a" data-explain="不对。高斯平滑解决的不是两个模型网格尺寸不同——尺寸对齐是由双线性插值完成的。">
+              <span>A. 高斯平滑专门用来把 ColPali 的 32×32 网格放大到 Qwen2-VL 的分辨率，不改变邻域分数。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch3q" value="b" data-explain="正确！答案 C307 不在问题文本里，原始余弦相似度低；高斯平滑把 Friday / Robotics lab 的高分扩散到相邻位置，能在窄表里护住 C307，但在宽表里一旦跨越多列，局部高斯权重衰减，仍可能丢掉远端答案。">
+              <span>B. 答案 C307 本身不在问题里，原始相似度很低；高斯平滑能让紧邻线索的答案格分到高分，但把答案移到很远的列后，局部平滑仍够不到它。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch3q" value="c" data-explain="不对。BTP 只看像素灰度众数，不依赖问题文本；不管怎么换问题，只要图像像素不变，BTP 输出不变。">
+              <span>C. 换一个问题时，BTP 会先根据新问题重算背景灰度众数，因此不需要 QTP 的平滑也能精准留下答案。</span>
+            </label>
+          </fieldset>
+          <div class="lab-controls">
+            <button type="submit" class="btn-primary">检查判断</button>
+            <button type="button" class="btn-quiet" data-quiz-reset>重做</button>
+          </div>
+          <div class="quiz-feedback" data-quiz-feedback aria-live="polite"></div>
+        </form>
+      </section>
+
+      <div class="callout indigo">
+        <p class="callout-title">下一章要解决的问题</p>
+        <p>经过 BTP 和 QTP，送进问答视觉编码器的区域已经精简了一大半。现在这些留下的视觉 Token 穿过视觉编码器，进入了动辄二十多层的语言解码器——在解码器内部，我们还能不能再剪掉一批？为什么不能第一层就剪，到底该怎么判断“模型已经读得差不多了”？第 4 章拆解 CTP。</p>
+      </div>
+
+      <footer class="chapter-foot">
+        <div class="chapter-done-bar">
+          <span>学完核对：能否手算 100 像素中 95 个背景像素在 0.90/0.95/0.98 的去留，并说清 QTP 复用检索特征、插值与平滑各自的作用？</span>
+          <button type="button" class="btn-quiet" data-mark-chapter="ch3" aria-pressed="false">标记本章已掌握</button>
+        </div>
+        <nav class="next-prev-nav" aria-label="章节切换">
+          <a class="nav-link-card" href="ch2.html"><small>← 上一章</small><strong>第 2 章：已有剪枝省了哪一段</strong></a>
+          <a class="nav-link-card next" href="ch4.html"><small>继续下一章 →</small><strong>第 4 章：模型读到哪一层，才适合继续剪？</strong></a>
+        </nav>
+      </footer>
+    </article>
+  </main>
+</div>
+
+<dialog id="figure-lightbox" class="modal-dialog" closedby="any" aria-labelledby="lightbox-caption">
+  <div class="modal-head">
+    <strong id="lightbox-caption">图表放大预览</strong>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-quiet" id="lightbox-zoom-toggle">100% 原尺寸</button>
+      <button type="button" class="btn-quiet" id="lightbox-close">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="modal-body"><img id="lightbox-img" alt=""></div>
+</dialog>
+
+<dialog id="fig7-modal" class="modal-dialog" closedby="any" aria-labelledby="fig7-modal-title">
+  <div class="modal-head">
+    <strong id="fig7-modal-title">DocPrune 全景总图（Fig. 7）· 当前位于第 3 章（BTP &amp; QTP 编码前双筛选）</strong>
+    <button type="button" class="btn-quiet" id="fig7-modal-close">回到原处继续</button>
+  </div>
+  <div class="modal-body">
+    <img src="../assets/paper/fig7.png" alt="DocPrune 论文 Fig. 7 全景总图">
+    <div class="fig7-jump-grid">
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch1" href="ch1.html"><strong>第 1 章 · 找页与分块</strong>两阶段公式 1–2</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch2" href="ch2.html"><strong>第 2 章 · 编码器瓶颈</strong>FastV 对照与三大观察</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch3" href="ch3.html#btp"><strong>第 3 章 · BTP &amp; QTP</strong>编码前双筛选实验室</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch4" href="ch4.html#ctp"><strong>第 4 章 · CTP 逐层剪枝</strong>末位范数与注意力裁剪</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch5" href="ch5.html"><strong>第 5 章 · 实验与反例</strong>Tables 2 / 4 / 5 / 6</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch6" href="ch6.html"><strong>第 6 章 · 远列边界</strong>同预算设想与迁移挑战</a>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" role="img" aria-labelledby="d3-title d3-desc" style="font-family: Georgia, 'Noto Serif SC', 'STSong', serif;">
+  <title id="d3-title">QTP 跨阶段复用检索特征与两步后处理机制</title>
+  <desc id="d3-desc">展示阶段一检索器输出的问题嵌入与文档嵌入如何跨阶段传给阶段二的 QTP，依次经过逐词余弦相似度求和（式 5）、双线性插值网格对齐、二维高斯平滑拓展邻域（式 6）以及阈值筛选（式 7）。</desc>
+  <defs>
+    <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#5C544B"/>
+    </marker>
+    <marker id="arr3-i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#245B6B"/>
+    </marker>
+    <marker id="arr3-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#BE5A3B"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="350" rx="8" fill="#FAF7F1"/>
+  <rect x="0.5" y="0.5" width="919" height="349" rx="8" fill="none" stroke="#D8D0C3"/>
+
+  <!-- Stage 1 strip at top -->
+  <rect x="24" y="22" width="872" height="72" rx="6" fill="#EDF3F4" stroke="#B7CDD3"/>
+  <text x="40" y="45" font-size="12.5" font-weight="600" fill="#245B6B">来自阶段一（检索器已算好，无需重算大模型）</text>
+  <rect x="40" y="54" width="230" height="28" rx="4" fill="#FAF7F1" stroke="#245B6B"/>
+  <text x="155" y="72" text-anchor="middle" font-size="12" fill="#1A1714">文档局部嵌入 E_doc（如 32×32 网格）</text>
+  <rect x="300" y="54" width="230" height="28" rx="4" fill="#FAF7F1" stroke="#245B6B"/>
+  <text x="415" y="72" text-anchor="middle" font-size="12" fill="#1A1714">问题词元嵌入 E_qst（如 Friday、robotics）</text>
+  <text x="556" y="72" font-size="12" fill="#332E28">直接复用现成向量 → 不额外引入视觉重编码</text>
+
+  <!-- Cross-stage orthogonal connectors -->
+  <path d="M 155 82 L 155 128" fill="none" stroke="#245B6B" stroke-width="1.8" marker-end="url(#arr3-i)"/>
+  <path d="M 415 82 L 415 108 Q 415 114 409 114 L 185 114 Q 179 114 179 120 L 179 128" fill="none" stroke="#245B6B" stroke-width="1.6" marker-end="url(#arr3-i)"/>
+
+  <!-- Horizontal pipeline connectors in Stage 2 -->
+  <line x1="234" y1="196" x2="274" y2="196" stroke="#5C544B" stroke-width="1.6" marker-end="url(#arr3)"/>
+  <line x1="454" y1="196" x2="494" y2="196" stroke="#5C544B" stroke-width="1.6" marker-end="url(#arr3)"/>
+  <line x1="686" y1="196" x2="724" y2="196" stroke="#BE5A3B" stroke-width="1.8" marker-end="url(#arr3-a)"/>
+
+  <!-- Step 1: Cosine sum -->
+  <g>
+    <rect x="24" y="132" width="210" height="128" rx="6" fill="#F4EFE6" stroke="#C7BEB0"/>
+    <rect x="34" y="142" width="60" height="18" rx="2" fill="#245B6B"/>
+    <text x="64" y="155" text-anchor="middle" font-size="10.5" fill="#FAF7F1">步骤 1 · 式 5</text>
+    <text x="129" y="182" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">逐词余弦相似度求和</text>
+    <text x="129" y="204" text-anchor="middle" font-size="12" fill="#332E28">s_i = Σ cos(e_doc_i, e_qst_j)</text>
+    <text x="129" y="226" text-anchor="middle" font-size="11.5" fill="#5C544B">只高亮问题关键词处</text>
+    <text x="129" y="244" text-anchor="middle" font-size="11.5" fill="#9E3F22">答案 C307 此时常偏低</text>
+  </g>
+
+  <!-- Step 2: Bilinear interpolation -->
+  <g>
+    <rect x="278" y="132" width="176" height="128" rx="6" fill="#F4EFE6" stroke="#C7BEB0"/>
+    <rect x="288" y="142" width="62" height="18" rx="2" fill="#5C544B"/>
+    <text x="319" y="155" text-anchor="middle" font-size="10.5" fill="#FAF7F1">步骤 2 · 对齐</text>
+    <text x="366" y="182" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">双线性插值缩放</text>
+    <text x="366" y="205" text-anchor="middle" font-size="11.5" fill="#332E28">检索网格 ≠ 问答网格</text>
+    <text x="366" y="224" text-anchor="middle" font-size="11.5" fill="#5C544B">例：ColPali 32×32 映射</text>
+    <text x="366" y="242" text-anchor="middle" font-size="11.5" fill="#5C544B">到 Qwen2-VL 特征分辨率</text>
+  </g>
+
+  <!-- Step 3: Gaussian smoothing -->
+  <g>
+    <rect x="498" y="132" width="188" height="128" rx="6" fill="#FBF1EC" stroke="#BE5A3B" stroke-width="1.6"/>
+    <rect x="508" y="142" width="60" height="18" rx="2" fill="#BE5A3B"/>
+    <text x="538" y="155" text-anchor="middle" font-size="10.5" fill="#FAF7F1">步骤 3 · 式 6</text>
+    <text x="592" y="182" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">二维高斯平滑 S' = G_σ ∗ S</text>
+    <text x="592" y="205" text-anchor="middle" font-size="11.5" fill="#332E28">把关键词高分向邻域扩散</text>
+    <text x="592" y="224" text-anchor="middle" font-size="11.5" fill="#332E28">帮紧邻线索的答案格过筛</text>
+    <text x="592" y="242" text-anchor="middle" font-size="11.5" fill="#9E3F22">局限：离得太远仍会衰减</text>
+  </g>
+
+  <!-- Step 4: Thresholding -->
+  <g>
+    <rect x="728" y="132" width="168" height="128" rx="6" fill="#F4EFE6" stroke="#2D6A4F" stroke-width="1.4"/>
+    <rect x="738" y="142" width="60" height="18" rx="2" fill="#2D6A4F"/>
+    <text x="768" y="155" text-anchor="middle" font-size="10.5" fill="#FAF7F1">步骤 4 · 式 7</text>
+    <text x="812" y="182" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">阈值筛选保留</text>
+    <text x="812" y="205" text-anchor="middle" font-size="12" fill="#332E28">保留 S'_i ≥ τ_qst</text>
+    <text x="812" y="224" text-anchor="middle" font-size="11.5" fill="#5C544B">与 BTP 前景掩码取交集</text>
+    <text x="812" y="242" text-anchor="middle" font-size="11.5" fill="#2D6A4F">送入问答视觉编码器</text>
+  </g>
+
+  <!-- Bottom takeaway strip -->
+  <rect x="24" y="282" width="872" height="46" rx="5" fill="#EAE3D7"/>
+  <text x="40" y="302" font-size="12" font-weight="600" fill="#1A1714">关键辨析：步骤 2 和步骤 3 解决完全不同的问题</text>
+  <text x="40" y="320" font-size="11.5" fill="#332E28">双线性插值解决“两个模型网格格子数对不上”的工程尺寸问题；高斯平滑解决“答案不在问题词正上方、而在它附近”的语义扩散问题。</text>
+</svg>

@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" role="img" aria-labelledby="d1-title d1-desc" style="font-family: Georgia, 'Noto Serif SC', 'STSong', serif;">
+  <title id="d1-title">文档视觉问答两阶段流程与图像分块示意</title>
+  <desc id="d1-desc">上半部分展示检索选页（式 1）和问答生成（式 2）；下半部分放大单页课表，展示像素网格切块、编码成视觉 Token，并标注空白区域同样会参与分块计算。</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#5C544B"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#BE5A3B"/>
+    </marker>
+    <marker id="arr-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#245B6B"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="390" rx="8" fill="#FAF7F1"/>
+  <rect x="0.5" y="0.5" width="919" height="389" rx="8" fill="none" stroke="#D8D0C3"/>
+
+  <!-- Section headers -->
+  <text x="28" y="34" font-size="13" font-weight="600" fill="#5C544B">一、两阶段文档问答主线（依据论文式 1–2）</text>
+
+  <!-- Arrows first (orthogonal only) -->
+  <line x1="196" y1="88" x2="252" y2="88" stroke="#5C544B" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="452" y1="88" x2="508" y2="88" stroke="#245B6B" stroke-width="1.8" marker-end="url(#arr-indigo)"/>
+  <line x1="696" y1="88" x2="752" y2="88" stroke="#BE5A3B" stroke-width="1.8" marker-end="url(#arr-accent)"/>
+
+  <!-- Down connector from Top-K pages to zoom box -->
+  <path d="M 602 128 L 602 156 Q 602 164 594 164 L 188 164 Q 180 164 180 172 L 180 188" fill="none" stroke="#245B6B" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr-indigo)"/>
+  <rect x="330" y="152" width="164" height="22" rx="3" fill="#FAF7F1"/>
+  <text x="412" y="167" text-anchor="middle" font-size="12" fill="#245B6B">把选中的第 1 页放大来看</text>
+
+  <!-- Top Stage Boxes -->
+  <g>
+    <rect x="28" y="52" width="168" height="72" rx="6" fill="#F4EFE6" stroke="#C7BEB0" stroke-width="1.2"/>
+    <text x="112" y="76" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">整份文档库 D + 问题 q</text>
+    <text x="112" y="98" text-anchor="middle" font-size="12" fill="#5C544B">数十至数百页图像</text>
+    <text x="112" y="114" text-anchor="middle" font-size="11" fill="#5C544B">问题：周五实验课教室？</text>
+  </g>
+
+  <g>
+    <rect x="256" y="52" width="196" height="72" rx="6" fill="#EDF3F4" stroke="#245B6B" stroke-width="1.4"/>
+    <rect x="266" y="60" width="54" height="17" rx="2" fill="#245B6B"/>
+    <text x="293" y="72" text-anchor="middle" font-size="10.5" fill="#FAF7F1">式 (1) 找页</text>
+    <text x="354" y="95" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">检索器 f_RET（ColPali）</text>
+    <text x="354" y="114" text-anchor="middle" font-size="12" fill="#332E28">从库里挑出最相关的前 K 页</text>
+  </g>
+
+  <g>
+    <rect x="512" y="52" width="184" height="72" rx="6" fill="#F4EFE6" stroke="#245B6B" stroke-width="1.4"/>
+    <text x="604" y="78" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">选中的前 K 页 D̃</text>
+    <text x="604" y="98" text-anchor="middle" font-size="12" fill="#332E28">例如 K = 1、2 或 4 页</text>
+    <text x="604" y="114" text-anchor="middle" font-size="11" fill="#5C544B">每页仍是高分辨率整图</text>
+  </g>
+
+  <g>
+    <rect x="756" y="52" width="136" height="72" rx="6" fill="#FBF1EC" stroke="#BE5A3B" stroke-width="1.6"/>
+    <rect x="766" y="60" width="54" height="17" rx="2" fill="#BE5A3B"/>
+    <text x="793" y="72" text-anchor="middle" font-size="10.5" fill="#FAF7F1">式 (2) 读页</text>
+    <text x="824" y="95" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1A1714">问答模型 f_QA</text>
+    <text x="824" y="114" text-anchor="middle" font-size="11.5" fill="#9E3F22">输出答案：C307</text>
+  </g>
+
+  <!-- Bottom Zoomed Read-Page Box -->
+  <rect x="28" y="192" width="864" height="174" rx="8" fill="#F4EFE6" stroke="#D2C9BA"/>
+  <text x="46" y="216" font-size="13" font-weight="600" fill="#1A1714">二、把“读页”拆开看：像素如何变成模型能处理的视觉 Token（教学示意，非按真实比例）</text>
+
+  <!-- Step arrows in bottom -->
+  <line x1="280" y1="286" x2="332" y2="286" stroke="#5C544B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="560" y1="286" x2="612" y2="286" stroke="#BE5A3B" stroke-width="1.6" marker-end="url(#arr-accent)"/>
+
+  <!-- 1. Page with patch grid -->
+  <g transform="translate(46,232)">
+    <rect width="234" height="114" rx="5" fill="#FAF7F1" stroke="#C7BEB0"/>
+    <!-- Blank margin patch highlight -->
+    <rect x="8" y="8" width="44" height="98" fill="#ECE6DA" stroke="#B4AA99" stroke-dasharray="3,2"/>
+    <text x="30" y="54" text-anchor="middle" font-size="10.5" fill="#5C544B">页边</text>
+    <text x="30" y="70" text-anchor="middle" font-size="10.5" fill="#5C544B">空白</text>
+    <!-- Mini timetable with grid overlay -->
+    <rect x="60" y="14" width="162" height="86" fill="#FFFFFF" stroke="#8C8376"/>
+    <line x1="60" y1="36" x2="222" y2="36" stroke="#CFC7B8"/>
+    <line x1="60" y1="58" x2="222" y2="58" stroke="#CFC7B8"/>
+    <line x1="60" y1="80" x2="222" y2="80" stroke="#CFC7B8"/>
+    <line x1="114" y1="14" x2="114" y2="100" stroke="#CFC7B8"/>
+    <line x1="178" y1="14" x2="178" y2="100" stroke="#CFC7B8"/>
+    <!-- Patch grid dashed lines -->
+    <line x1="87" y1="14" x2="87" y2="100" stroke="#245B6B" stroke-opacity="0.35" stroke-dasharray="2,2"/>
+    <line x1="146" y1="14" x2="146" y2="100" stroke="#245B6B" stroke-opacity="0.35" stroke-dasharray="2,2"/>
+    <text x="87" y="29" text-anchor="middle" font-size="10" font-weight="600" fill="#1A1714">Day</text>
+    <text x="146" y="29" text-anchor="middle" font-size="10" font-weight="600" fill="#1A1714">Session</text>
+    <text x="200" y="29" text-anchor="middle" font-size="10" font-weight="600" fill="#1A1714">Room</text>
+    <text x="87" y="51" text-anchor="middle" font-size="9.5" fill="#5C544B">Mon</text>
+    <text x="146" y="51" text-anchor="middle" font-size="9.5" fill="#5C544B">Robotics</text>
+    <text x="200" y="51" text-anchor="middle" font-size="9.5" fill="#5C544B">B112</text>
+    <text x="87" y="73" text-anchor="middle" font-size="9.5" fill="#5C544B">Fri</text>
+    <text x="146" y="73" text-anchor="middle" font-size="9.5" fill="#5C544B">Vision</text>
+    <text x="200" y="73" text-anchor="middle" font-size="9.5" fill="#5C544B">A204</text>
+    <rect x="61" y="81" width="160" height="18" fill="#FBF1EC"/>
+    <text x="87" y="94" text-anchor="middle" font-size="9.5" font-weight="600" fill="#245B6B">Fri</text>
+    <text x="146" y="94" text-anchor="middle" font-size="9.5" font-weight="600" fill="#245B6B">Robotics</text>
+    <text x="200" y="94" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9E3F22">C307</text>
+  </g>
+  <text x="163" y="360" text-anchor="middle" font-size="11.5" fill="#5C544B">① 像素切块（图像块 Patch，含空白）</text>
+
+  <!-- 2. Vision encoder + spatial merge -->
+  <g transform="translate(336,232)">
+    <rect width="224" height="114" rx="5" fill="#FAF7F1" stroke="#245B6B" stroke-width="1.3"/>
+    <text x="112" y="26" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1A1714">视觉编码器 + 空间合并</text>
+    <text x="112" y="46" text-anchor="middle" font-size="11.5" fill="#5C544B">如 Qwen2-VL 7B 视觉主干</text>
+    <!-- Token vector pills -->
+    <g transform="translate(18,58)">
+      <rect x="0" y="0" width="42" height="24" rx="3" fill="#EAE3D7" stroke="#B4AA99"/>
+      <text x="21" y="16" text-anchor="middle" font-size="10" fill="#5C544B">空白</text>
+      <rect x="48" y="0" width="42" height="24" rx="3" fill="#EAE3D7" stroke="#B4AA99"/>
+      <text x="69" y="16" text-anchor="middle" font-size="10" fill="#5C544B">空白</text>
+      <rect x="96" y="0" width="42" height="24" rx="3" fill="#EDF3F4" stroke="#245B6B"/>
+      <text x="117" y="16" text-anchor="middle" font-size="10" fill="#245B6B">Fri</text>
+      <rect x="144" y="0" width="44" height="24" rx="3" fill="#FBF1EC" stroke="#BE5A3B"/>
+      <text x="166" y="16" text-anchor="middle" font-size="10" fill="#9E3F22">C307</text>
+    </g>
+    <text x="112" y="102" text-anchor="middle" font-size="11" fill="#332E28">每块或每 2×2 块组 → 一串高维向量</text>
+  </g>
+  <text x="448" y="360" text-anchor="middle" font-size="11.5" fill="#5C544B">② 视觉 Token（单页常达上千个）</text>
+
+  <!-- 3. LLM Decoder -->
+  <g transform="translate(616,232)">
+    <rect width="258" height="114" rx="5" fill="#FAF7F1" stroke="#BE5A3B" stroke-width="1.4"/>
+    <text x="129" y="26" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1A1714">语言解码器（拼接文本 Token）</text>
+    <text x="129" y="48" text-anchor="middle" font-size="11.5" fill="#332E28">[视觉 Token 串] + [问题文本 Token 串]</text>
+    <rect x="16" y="60" width="226" height="38" rx="4" fill="#FBF1EC" stroke="#E0B6A6"/>
+    <text x="129" y="76" text-anchor="middle" font-size="11.5" fill="#9E3F22">痛点：空白块与无关内容全在序列里</text>
+    <text x="129" y="92" text-anchor="middle" font-size="11" fill="#5C544B">多页拼接后序列骤长，编码与解码都很费算力</text>
+  </g>
+  <text x="745" y="360" text-anchor="middle" font-size="11.5" fill="#5C544B">③ 共同参与自注意力计算</text>
+</svg>

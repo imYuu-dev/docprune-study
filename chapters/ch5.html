@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warmpaper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="第 5 章：按问题读懂 DocPrune 核心实验——Table 2 主结果、DivPrune 吞吐反例、Table 5 逐步消融与回落、Table 6 触发信号对照与 Table 4 边界情形。">
+  <title>第 5 章 · 少算、跑得快、答得准，能否同时成立？｜DocPrune 论文精读</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23BE5A3B'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' text-anchor='middle' fill='%23FAF7F1'%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <style>[data-theme]{color-scheme:light}</style>
+  <script defer src="../assets/app.js"></script>
+</head>
+<body data-stage="ch5">
+<div class="paper-grain" aria-hidden="true"></div>
+<a class="skip-link visually-hidden" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="btn-quiet" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar">
+        <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>目录</span>
+      </button>
+      <a class="brand" href="../index.html">DocPrune 论文精读 <span class="brand-sub">第 5 / 6 章</span></a>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-quiet" data-open-fig7>总图定位 (Fig. 7)</button>
+      <a class="btn-primary" href="ch6.html">第 6 章 →</a>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+<div class="page-shell" id="page-shell">
+  <aside class="sidebar" id="sidebar" aria-label="课程章节导航">
+    <div class="sidebar-head">
+      <span class="sidebar-title">学习路径 · 第 5 章</span>
+      <button type="button" class="btn-quiet" id="sidebar-close" aria-label="收起目录" style="min-block-size:28px;padding:2px 8px">×</button>
+    </div>
+    <div class="progress-box">
+      <div class="progress-row"><span data-progress-count>0 / 6 章已掌握</span><strong data-progress-pct>0%</strong></div>
+      <div class="progress-track"><div class="progress-fill" data-progress-bar></div></div>
+    </div>
+    <nav class="toc-nav" aria-label="全站与本章目录">
+      <div class="toc-group">
+        <ul class="toc-list">
+          <li><a href="../index.html"><span class="toc-num">00</span><span>首页与课表热身</span></a></li>
+          <li><a href="ch1.html" data-ch="ch1"><span class="toc-num">01</span><span>找到页后为何还费算力</span></a></li>
+          <li><a href="ch2.html" data-ch="ch2"><span class="toc-num">02</span><span>已有剪枝省了哪一段</span></a></li>
+          <li><a href="ch3.html" data-ch="ch3"><span class="toc-num">03</span><span>编码前怎么挑区域</span></a></li>
+          <li><a href="ch4.html" data-ch="ch4"><span class="toc-num">04</span><span>读到哪一层再继续剪</span></a></li>
+          <li>
+            <a href="ch5.html" data-ch="ch5" aria-current="page"><span class="toc-num">05</span><span>算力、速度与精度对照</span></a>
+            <ul class="toc-sub">
+              <li><a href="#setup">先交代实验条件</a></li>
+              <li><a href="#table2">主结果与 DivPrune 反例</a></li>
+              <li><a href="#table5">Table 5 逐步消融与回落</a></li>
+              <li><a href="#table6">Table 6 单页触发对照</a></li>
+              <li><a href="#limits-table4">未提升情形与阈值代价</a></li>
+              <li><a href="#ch5-quiz">本章自测</a></li>
+            </ul>
+          </li>
+          <li><a href="ch6.html" data-ch="ch6"><span class="toc-num">06</span><span>答案移远后的边界与设想</span></a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-wrap" id="main-content" tabindex="-1">
+    <article class="prose-col">
+      <p class="chapter-kicker">第 5 章 · 实验证据、消融分析与反例辨析</p>
+      <h1>少算、跑得快、答得准，能否同时成立？</h1>
+      <div class="bridge-note"><strong>承接第 4 章：</strong>前面我们看到单个样例能把 2,508 个视觉 Token 压到 168 个，也明白了单看末步剩余 7% 推不出整机速度。本章按问题一组一组读实验表，每次先指明表头、单位和该比哪两行，再看它证明了什么、又没有证明什么。</div>
+
+      <section class="quick-glossary" aria-labelledby="ch5-30s" style="margin-top:0">
+        <h2 id="ch5-30s">30 秒名词与看图速查（本章实验指标）</h2>
+        <ul class="glossary-list">
+          <li><strong>F1 与 EM</strong>：F1 衡量预测答案和参考答案的词重合程度；EM（Exact Match）更严格，要求字面完全一致。</li>
+          <li><strong>逐步消融（Sequential Ablation）</strong>：从无剪枝出发，每次按固定顺序多加一个模块，观察吞吐和分数变化。</li>
+          <li><strong>Single-hop vs Multi-hop</strong>：单跳问题只需一处证据就能答；多跳问题需要把多处事实串联起来。</li>
+          <li><strong>Training-free ≠ 无超参数</strong>：不用重新训练模型权重，但部署时仍需要按检索页数选择剪枝阈值。</li>
+        </ul>
+      </section>
+
+      <section id="setup" tabindex="-1">
+        <h2>1. 先看实验条件，再读具体数字</h2>
+        <p>在看任何一张结果表之前，先确认这组数字是在什么模型、什么数据和什么硬件上跑出来的（依据论文 §4.1–4.2）：</p>
+        <ul>
+          <li><strong>主评测系统与数据</strong>：<strong>M3DocRAG</strong>（ColPali-v1 检索 + Qwen2-VL 7B 问答），评测于开放域多页文档问答基准 <strong>M3DocVQA</strong>，分别测试检索前 1 页、2 页与 4 页。</li>
+          <li><strong>泛化验证</strong>：闭域长文档 <strong>MMLongBench-Doc</strong>（含 Qwen2-VL 7B 与 Qwen2.5-VL 7B，Table 3），以及另一套框架 <strong>VDocRAG</strong> 下的 ChartQA、SlideVQA、InfoVQA、DUDE（Table 4）。</li>
+          <li><strong>对比方法</strong>：三种主流视觉剪枝方法——<strong>FastV</strong>（ECCV 2024）、<strong>DivPrune</strong>（CVPR 2025）、<strong>VTW</strong>（AAAI 2025），均按原设定并调优后接入同一基线。</li>
+          <li><strong>测试硬件与测量方式</strong>：单张 <strong>NVIDIA RTX A6000</strong> GPU 配两颗 AMD EPYC 7763 64 核 CPU。效率指标包含编码器（ENC）与解码器（DEC）各自测得的 TFLOPs 和吞吐量（samples/s）。</li>
+        </ul>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag paper">论文原图 · Fig. 1 效率与精度全局位置（点击可放大）</span>
+            <span style="color:var(--ink-muted)">Choi et al., CVPR 2026, PDF 第 1 页（单页总览对比）</span>
+          </div>
+          <div class="figure-frame" style="max-width:520px;margin:0 auto">
+            <img src="../assets/paper/fig1.png" alt="论文 Fig. 1 原图：横轴为问答阶段总 TFLOPs，纵轴为 F1 分数，DocPrune 位于左上角兼顾更低计算量与更高 F1" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=1">
+          </div>
+          <figcaption><strong>读图要点：</strong>横轴是编码器与解码器合计计算量（越靠左越省算），纵轴是问答 F1（越靠上越准）。DocPrune 落在最理想的左上角，但单看这张总览还看不到“理论算量低却跑得慢”的反例——下面直接进 Table 2 看四页详细数字。</figcaption>
+        </figure>
+      </section>
+
+      <section id="table2" tabindex="-1">
+        <h2>2. 问题一：少算、跑得快、答得准能否同时成立？（Table 2 与 DivPrune 反例）</h2>
+        <p><strong>先指读法：</strong>下面这张表固定在 M3DocVQA <strong>前 4 页</strong>设置。请先横着比较第 1 行（无剪枝基线）和最后一行（DocPrune）的编码器/解码器吞吐量与 F1，再重点盯住第 3 行 <strong>DivPrune</strong> 的计算量与吞吐量两列。</p>
+
+        <div class="table-wrap wide-block" tabindex="0" role="region" aria-labelledby="tbl-main-res">
+          <table class="data-table">
+            <caption id="tbl-main-res">表 5-1：M3DocVQA 四页主实验对比（Qwen2-VL 7B，数据来源：Choi et al., Table 2）</caption>
+            <thead>
+              <tr>
+                <th scope="col">方法（前 4 页）</th>
+                <th scope="col" class="num-col">ENC TFLOPs (↓)</th>
+                <th scope="col" class="num-col">DEC TFLOPs (↓)</th>
+                <th scope="col" class="num-col">ENC samples/s (↑)</th>
+                <th scope="col" class="num-col">DEC samples/s (↑)</th>
+                <th scope="col" class="num-col">EM (↑)</th>
+                <th scope="col" class="num-col">F1 (↑)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">无剪枝基线</th>
+                <td class="num-col">59.28</td>
+                <td class="num-col">86.27</td>
+                <td class="num-col">0.6</td>
+                <td class="num-col">0.6</td>
+                <td class="num-col">31.5</td>
+                <td class="num-col">36.3</td>
+              </tr>
+              <tr>
+                <th scope="row">+ FastV</th>
+                <td class="num-col">59.28</td>
+                <td class="num-col">43.39</td>
+                <td class="num-col">0.6</td>
+                <td class="num-col">1.2</td>
+                <td class="num-col">28.7</td>
+                <td class="num-col">33.4</td>
+              </tr>
+              <tr class="row-warn">
+                <th scope="row">+ DivPrune（反例）</th>
+                <td class="num-col">59.28</td>
+                <td class="num-col">38.25</td>
+                <td class="num-col">0.6</td>
+                <td class="num-col"><strong>0.4（反降）</strong></td>
+                <td class="num-col">30.9</td>
+                <td class="num-col">35.5</td>
+              </tr>
+              <tr>
+                <th scope="row">+ VTW</th>
+                <td class="num-col">59.28</td>
+                <td class="num-col">64.79</td>
+                <td class="num-col">0.6</td>
+                <td class="num-col">0.8</td>
+                <td class="num-col">21.4</td>
+                <td class="num-col">24.7</td>
+              </tr>
+              <tr class="row-highlight">
+                <th scope="row">+ DocPrune（本文）</th>
+                <td class="num-col"><strong>16.36（−72.4%）</strong></td>
+                <td class="num-col"><strong>25.45（−70.5%）</strong></td>
+                <td class="num-col"><strong>1.8（3.0×）</strong></td>
+                <td class="num-col"><strong>2.0（3.3×）</strong></td>
+                <td class="num-col"><strong>33.0（+1.5）</strong></td>
+                <td class="num-col"><strong>37.3（+1.0）</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">说明：编码器与解码器吞吐量为两部件分别测得；3.3× 为 2.0 / 0.6 的一位小数近似，+1.0 为 F1 绝对点数增量。</p>
+
+        <p><strong>从这张表读出三条硬结论：</strong></p>
+        <ol>
+          <li><strong>编码器与解码器双向提速，且总分小幅上升：</strong>四页设置下，视觉编码器吞吐量由 <code>0.6</code> 提到 <code>1.8 samples/s</code>（3.0 倍），语言解码器由 <code>0.6</code> 提到 <code>2.0 samples/s</code>（3.3 倍），总体 F1 由 <code>36.3</code> 升至 <code>37.3</code>（EM 由 <code>31.5</code> 升至 <code>33.0</code>）。为什么少看内容反而答得略准？论文 §4.4 与补充材料 Fig. A 指出，剔除页面里无关干扰区域后，模型注意力不再容易被无关段落带偏。</li>
+          <li><strong>警惕推论越界：分段吞吐 3 倍 ≠ 用户等待时间缩短到三分之一。</strong>表里编码器和解码器是拆开测吞吐的；用户从发问到拿到答案，中间还夹着检索、裁剪与前后处理。要回答“端到端快了多少”，必须从头到尾做完整请求计时。</li>
+          <li><strong>经典系统反例（DivPrune）：理论计算量少一半，实测吞吐反而变慢。</strong>看 DivPrune 这一行：解码器理论计算量从 <code>86.27</code> 砍到了 <code>38.25 TFLOPs</code>，但实测解码器吞吐反而从 <code>0.6</code> 掉到了 <strong><code>0.4 samples/s</code></strong>！论文指出，原因在于 DivPrune 依靠迭代多样性筛选来挑 Token，在四页海量视觉 Token 下，筛选算法本身的运行耗时吃掉了省下的注意力算力。</li>
+        </ol>
+      </section>
+
+      <section id="table5" tabindex="-1">
+        <h2>3. 问题二：三个模块各自贡献了什么？每一步都让分数上升吗？（Table 5）</h2>
+        <p><strong>先指读法：</strong>下面这张逐步消融表同样在 M3DocVQA <strong>前 4 页</strong>设置下，从上到下依次叠加 BTP、QTP、CTP。请重点做两次对比：第一次比较第 2 行（BTP）和第 3 行（BTP + QTP）的 F1；第二次比较第 3 行和第 4 行的编码器与解码器吞吐量。</p>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-ablation">
+          <table class="data-table">
+            <caption id="tbl-ablation">表 5-2：四页设置下的逐步模块消融（数据来源：Choi et al., Table 5）</caption>
+            <thead>
+              <tr>
+                <th scope="col">启用模块组合</th>
+                <th scope="col" class="num-col">ENC samples/s</th>
+                <th scope="col" class="num-col">DEC samples/s</th>
+                <th scope="col" class="num-col">EM</th>
+                <th scope="col" class="num-col">F1</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">无剪枝基线</th>
+                <td class="num-col">0.6</td>
+                <td class="num-col">0.6</td>
+                <td class="num-col">31.5</td>
+                <td class="num-col">36.3</td>
+              </tr>
+              <tr>
+                <th scope="row">仅 BTP</th>
+                <td class="num-col">1.3</td>
+                <td class="num-col">1.3</td>
+                <td class="num-col">32.9</td>
+                <td class="num-col">37.1</td>
+              </tr>
+              <tr class="row-warn">
+                <th scope="row">BTP + QTP（注意 F1 回落）</th>
+                <td class="num-col">1.8</td>
+                <td class="num-col">1.7</td>
+                <td class="num-col">32.6</td>
+                <td class="num-col"><strong>36.9（−0.2）</strong></td>
+              </tr>
+              <tr class="row-highlight">
+                <th scope="row">BTP + QTP + CTP（完整）</th>
+                <td class="num-col"><strong>1.8（不变）</strong></td>
+                <td class="num-col"><strong>2.0（+0.3）</strong></td>
+                <td class="num-col">33.0</td>
+                <td class="num-col">37.3</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><strong>不要为了故事顺畅抹掉第 3 行的回落：</strong>加上 BTP 后，编码器和解码器同时从 <code>0.6</code> 跳到 <code>1.3 samples/s</code>，F1 升到 <code>37.1</code>；再叠加上 QTP 后，编码器进一步提速到 <code>1.8</code>、解码器到 <code>1.7</code>，<strong>但 F1 从 <code>37.1</code> 小幅回落到 <code>36.9</code></strong>（EM 也从 <code>32.9</code> 降到 <code>32.6</code>）。这说明在编码前更激进地按问题筛选区域时，速度和精度之间确实存在权衡。</p>
+        <p>再看最后两行：叠加 CTP 后，<strong>编码器吞吐纹丝不动（同为 1.8），解码器吞吐从 1.7 升到 2.0</strong>，F1 回升至 <code>37.3</code>。这正好印证了 Fig. 7 的架构位置——CTP 在解码器内部工作，前面视觉编码早就跑完了。同时请注意实验边界：Table 5 是按 <code>BTP → +QTP → +CTP</code> 顺序叠加，不能用来单独断定 QTP 或 CTP 脱离前置模块时的独立贡献。</p>
+      </section>
+
+      <section id="table6" tabindex="-1">
+        <h2>4. 问题三：为什么选 L2 范数当触发信号，而不用熵或层间特征差？（Table 6）</h2>
+        <p><strong>先指读法：</strong>注意这里切换到了<strong>单页（Top-1）且关闭 BTP 与 QTP</strong> 的隔离对照实验！目的是排除编码前剪枝的干扰，只比较三种 CTP 触发信号。请重点比较最后两行（Feature Δ 与 L2 Norm）。</p>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-criteria">
+          <table class="data-table">
+            <caption id="tbl-criteria">表 5-3：CTP 不同理解触发信号的单页隔离对照（关闭 BTP/QTP，数据来源：Choi et al., Table 6）</caption>
+            <thead>
+              <tr>
+                <th scope="col">触发指标（单页，仅 CTP）</th>
+                <th scope="col" class="num-col">ENC samples/s</th>
+                <th scope="col" class="num-col">DEC samples/s</th>
+                <th scope="col" class="num-col">EM</th>
+                <th scope="col" class="num-col">F1</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">无剪枝基线</th>
+                <td class="num-col">2.3</td>
+                <td class="num-col">2.6</td>
+                <td class="num-col">26.5</td>
+                <td class="num-col">30.8</td>
+              </tr>
+              <tr>
+                <th scope="row">输出分布熵（Entropy）</th>
+                <td class="num-col">2.3</td>
+                <td class="num-col">2.9</td>
+                <td class="num-col">26.3</td>
+                <td class="num-col">30.2</td>
+              </tr>
+              <tr>
+                <th scope="row">相邻层特征变化（Feature Δ）</th>
+                <td class="num-col">2.3</td>
+                <td class="num-col">3.5</td>
+                <td class="num-col">26.3</td>
+                <td class="num-col">30.5</td>
+              </tr>
+              <tr class="row-highlight">
+                <th scope="row">末位向量 L2 范数（本文）</th>
+                <td class="num-col">2.3</td>
+                <td class="num-col"><strong>3.5（持平）</strong></td>
+                <td class="num-col"><strong>26.8</strong></td>
+                <td class="num-col"><strong>30.9（+0.4）</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>三组方案的视觉编码器吞吐量都是 <code>2.3</code>（因为 BTP/QTP 已关）。熵的区分度最弱（补充材料 Fig. B 显示大多数样本的熵挤在 9–10 之间），解码器提速最少且 F1 掉 0.6 分。相邻层特征变化（Feature Δ）和 L2 范数都能把解码器提到 <code>3.5 samples/s</code>，但在同样吞吐下 <strong>L2 范数的 F1 高出 0.4 分（30.9 vs 30.5）</strong>。这就是作者选用 L2 范数的实证理由。</p>
+      </section>
+
+      <section id="limits-table4" tabindex="-1">
+        <h2>5. 别只看亮点：哪些情形下 DocPrune 没有提升？不用训练等于不用调参吗？</h2>
+        <p>把总分拆到子任务和其他基准上，能更清醒地看到方法的真实边界：</p>
+        <ul>
+          <li><strong>子任务差距（Table 2，4 页）</strong>：在只需要一处证据的<strong>单跳问题（Single-hop）</strong>上，DocPrune 把 F1 从 <code>43.9</code> 提到了 <code>45.6</code>（+1.7）；但在需要串联多处线索的<strong>多跳问题（Multi-hop）</strong>上，F1 从 <code>24.9</code> 变为 <code>24.8</code>，基本没有提升。</li>
+          <li><strong>跨框架未提升反例（Table 4，VDocRAG）</strong>：在 VDocRAG 上，DocPrune 平均带来约 2.4 倍提速，但在 <strong>DUDE</strong> 基准上，Single 池得分从 <code>48.5</code> 降到 <code>47.2</code>（−1.3），All 多域池从 <code>44.0</code> 变为 <code>43.8</code>（−0.2）；<strong>InfoVQA</strong> Single 池也从 <code>56.2</code> 降到 <code>55.1</code>（−1.1）（注意不同基准有各自官方评分，不能笼统全写成 F1）。这提醒我们：<strong>整体提升 ≠ 每个子任务和每个样本都提升</strong>。</li>
+          <li><strong>无需训练（training-free）不等于无需调参（parameter-free）</strong>：补充材料 Table B 清楚显示，输入页数从 1 页变到 4 页时，作者调整了多组阈值：</li>
+        </ul>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-hparams">
+          <table class="data-table">
+            <caption id="tbl-hparams">表 5-4：M3DocVQA 不同检索页数下的部署超参数（数据来源：补充材料 Table B）</caption>
+            <thead>
+              <tr>
+                <th scope="col">检索页数</th>
+                <th scope="col" class="num-col">检索侧 τ<sub>bg</sub></th>
+                <th scope="col" class="num-col">问答侧 τ<sub>bg</sub></th>
+                <th scope="col" class="num-col">相关性 τ<sub>q</sub></th>
+                <th scope="col" class="num-col">理解阈值 τ<sub>comp</sub></th>
+                <th scope="col" class="num-col">注意力 τ<sub>att</sub></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1 页</th>
+                <td class="num-col">0.9</td>
+                <td class="num-col">0.9</td>
+                <td class="num-col">0.3</td>
+                <td class="num-col">65</td>
+                <td class="num-col">0.5</td>
+              </tr>
+              <tr>
+                <th scope="row">2 页</th>
+                <td class="num-col">1.0</td>
+                <td class="num-col">1.0</td>
+                <td class="num-col">0.3</td>
+                <td class="num-col">60</td>
+                <td class="num-col">0.25</td>
+              </tr>
+              <tr class="row-highlight">
+                <th scope="row">4 页</th>
+                <td class="num-col">1.0</td>
+                <td class="num-col">0.8</td>
+                <td class="num-col">0.4</td>
+                <td class="num-col"><strong>45</strong></td>
+                <td class="num-col"><strong>0.075</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">注：补充材料 Table B 将理解阈值记为 τ_info，对应主文式 (8) 的 τ_comp；随着页数增多、视觉 Token 变多，注意力权重更分散，因此 τ_att 从 0.5 降到了 0.075。</p>
+
+        <details class="fold">
+          <summary>课堂讲法与可能追问（供汇报备课，不影响独立自学）</summary>
+          <div class="fold-body">
+            <p><strong>讲 Table 2 与 DivPrune 反例的切入点：</strong>“如果只看理论计算量，DivPrune 解码器比基线省了一半多；可放到同一张 RTX A6000 上，吞吐量反而从 0.6 跌到 0.4。对智能计算系统来说，筛选本身的时间必须一起算进总账。”</p>
+            <p><strong>可能追问：“是不是所有基准上 DocPrune 都能同时提速又涨分？”</strong> 答：不是。主实验四页总体 F1 涨了 1.0 分，但 Table 4 里 VDocRAG 的 DUDE 基准上出现小幅回落（All 列 44.0 到 43.8），多跳子任务也基本持平（24.9 到 24.8）。</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch5-quiz" class="quiz-box" data-quiz data-answer="c" tabindex="-1">
+        <form>
+          <fieldset>
+            <legend>第 5 章自测：某同学读完 Table 2 和 Table 5 后总结出三条结论，其中哪一条是完全符合论文实证证据的？</legend>
+            <label class="quiz-opt">
+              <input type="radio" name="ch5q" value="a" data-explain="不对。编码器和解码器吞吐量是拆开测的，未含检索和端到端前后处理，不能直接把 3.0× / 3.3× 推成单请求等待时间缩短到三分之一。">
+              <span>A. 四页设置下编码器提速 3.0 倍、解码器提速 3.3 倍，因此用户提问后的端到端等待时间必然缩短到原来的三分之一。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch5q" value="b" data-explain="不对。Table 5 四页消融中，加入 QTP 后 F1 从 37.1 回落到了 36.9；而且 DivPrune 的反例证明理论 TFLOPs 降低并不保证实测吞吐提升。">
+              <span>B. 只要理论 TFLOPs 降下来实测速度一定变快，而且按顺序每多加一个剪枝模块，F1 分数都会单调递增。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch5q" value="c" data-explain="正确！Table 5 中加上 CTP 后编码器同为 1.8（因为 CTP 在解码器内），解码器由 1.7 提到 2.0；而 Table 2 的 DivPrune 说明筛选算法的运行时开销可能抵消 TFLOPs 的理论缩减。">
+              <span>C. Table 5 叠加 CTP 后编码器吞吐量保持 1.8 不变、解码器由 1.7 升到 2.0；而 DivPrune 说明理论计算量下降不必然带来实测吞吐量提升。</span>
+            </label>
+          </fieldset>
+          <div class="lab-controls">
+            <button type="submit" class="btn-primary">检查判断</button>
+            <button type="button" class="btn-quiet" data-quiz-reset>重做</button>
+          </div>
+          <div class="quiz-feedback" data-quiz-feedback aria-live="polite"></div>
+        </form>
+      </section>
+
+      <div class="callout indigo">
+        <p class="callout-title">下一章要解决的问题</p>
+        <p>第 5 章末尾留了一个很值得追问的线索：四页设置下，单跳问题涨了 1.7 分，<strong>多跳问题却停在 24.9 → 24.8</strong>；而且第 3 章的 QTP 实验已经让你亲眼看见——只要把课表的 Room 列往右移远，局部高斯平滑就会够不到 <code>C307</code>。最后一章，我们把这个问题推成一套可验证、可推翻的公平对照实验设想，并用一道全新版式的题目检验你是否真正学透了。</p>
+      </div>
+
+      <footer class="chapter-foot">
+        <div class="chapter-done-bar">
+          <span>学完核对：能否解释 DivPrune 反例、Table 5 的 36.9 回落、Table 6 为何关掉 BTP/QTP，以及 training-free 为何仍需调阈值？</span>
+          <button type="button" class="btn-quiet" data-mark-chapter="ch5" aria-pressed="false">标记本章已掌握</button>
+        </div>
+        <nav class="next-prev-nav" aria-label="章节切换">
+          <a class="nav-link-card" href="ch4.html"><small>← 上一章</small><strong>第 4 章：模型读到哪一层再继续剪</strong></a>
+          <a class="nav-link-card next" href="ch6.html"><small>进入终章 →</small><strong>第 6 章：把答案移远，方法还能找到它吗？</strong></a>
+        </nav>
+      </footer>
+    </article>
+  </main>
+</div>
+
+<dialog id="figure-lightbox" class="modal-dialog" closedby="any" aria-labelledby="lightbox-caption">
+  <div class="modal-head">
+    <strong id="lightbox-caption">图表放大预览</strong>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-quiet" id="lightbox-zoom-toggle">100% 原尺寸</button>
+      <button type="button" class="btn-quiet" id="lightbox-close">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="modal-body"><img id="lightbox-img" alt=""></div>
+</dialog>
+
+<dialog id="fig7-modal" class="modal-dialog" closedby="any" aria-labelledby="fig7-modal-title">
+  <div class="modal-head">
+    <strong id="fig7-modal-title">DocPrune 全景总图（Fig. 7）· 当前位于第 5 章（实验验证与反例辨析）</strong>
+    <button type="button" class="btn-quiet" id="fig7-modal-close">回到原处继续</button>
+  </div>
+  <div class="modal-body">
+    <img src="../assets/paper/fig7.png" alt="DocPrune 论文 Fig. 7 全景总图">
+    <div class="fig7-jump-grid">
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch1" href="ch1.html"><strong>第 1 章 · 找页与分块</strong>两阶段公式 1–2</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch2" href="ch2.html"><strong>第 2 章 · 编码器瓶颈</strong>FastV 对照与三大观察</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch3" href="ch3.html#btp"><strong>第 3 章 · BTP &amp; QTP</strong>编码前双筛选实验室</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch4" href="ch4.html#ctp"><strong>第 4 章 · CTP 逐层剪枝</strong>末位范数与注意力裁剪</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch5" href="ch5.html"><strong>第 5 章 · 实验与反例</strong>Tables 2 / 4 / 5 / 6</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch6" href="ch6.html"><strong>第 6 章 · 远列边界</strong>同预算设想与迁移挑战</a>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

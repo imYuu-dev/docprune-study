@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warmpaper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="第 4 章：为什么不能第一层就剪？拆解 Fig. 4–6、末位隐藏向量 L2 范数、CTP 两步解耦交互实验（式 8–9）以及 Fig. 10 真实样例。">
+  <title>第 4 章 · 模型读到哪一层，才适合继续剪？｜DocPrune 论文精读</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23BE5A3B'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' text-anchor='middle' fill='%23FAF7F1'%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <style>[data-theme]{color-scheme:light}</style>
+  <script defer src="../assets/app.js"></script>
+  <script defer src="../assets/widgets.js"></script>
+</head>
+<body data-stage="ch4">
+<div class="paper-grain" aria-hidden="true"></div>
+<a class="skip-link visually-hidden" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="btn-quiet" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar">
+        <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>目录</span>
+      </button>
+      <a class="brand" href="../index.html">DocPrune 论文精读 <span class="brand-sub">第 4 / 6 章</span></a>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-quiet" data-open-fig7>总图定位 (Fig. 7)</button>
+      <a class="btn-primary" href="ch5.html">第 5 章 →</a>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+<div class="page-shell" id="page-shell">
+  <aside class="sidebar" id="sidebar" aria-label="课程章节导航">
+    <div class="sidebar-head">
+      <span class="sidebar-title">学习路径 · 第 4 章</span>
+      <button type="button" class="btn-quiet" id="sidebar-close" aria-label="收起目录" style="min-block-size:28px;padding:2px 8px">×</button>
+    </div>
+    <div class="progress-box">
+      <div class="progress-row"><span data-progress-count>0 / 6 章已掌握</span><strong data-progress-pct>0%</strong></div>
+      <div class="progress-track"><div class="progress-fill" data-progress-bar></div></div>
+    </div>
+    <nav class="toc-nav" aria-label="全站与本章目录">
+      <div class="toc-group">
+        <ul class="toc-list">
+          <li><a href="../index.html"><span class="toc-num">00</span><span>首页与课表热身</span></a></li>
+          <li><a href="ch1.html" data-ch="ch1"><span class="toc-num">01</span><span>找到页后为何还费算力</span></a></li>
+          <li><a href="ch2.html" data-ch="ch2"><span class="toc-num">02</span><span>已有剪枝省了哪一段</span></a></li>
+          <li><a href="ch3.html" data-ch="ch3"><span class="toc-num">03</span><span>编码前怎么挑区域</span></a></li>
+          <li>
+            <a href="ch4.html" data-ch="ch4" aria-current="page"><span class="toc-num">04</span><span>读到哪一层再继续剪</span></a>
+            <ul class="toc-sub">
+              <li><a href="#early-fail">第一层就剪会怎样（Fig. 4–6）</a></li>
+              <li><a href="#l2-proxy">为什么看末位向量的 L2 范数</a></li>
+              <li><a href="#ctp">CTP 两步解耦（式 8–9）</a></li>
+              <li><a href="#lab-ctp">交互 3：CTP 逐层触发演示</a></li>
+              <li><a href="#walk-fig10">课表全程串查与 Fig. 10 样例</a></li>
+              <li><a href="#ch4-quiz">本章自测</a></li>
+            </ul>
+          </li>
+          <li><a href="ch5.html" data-ch="ch5"><span class="toc-num">05</span><span>算力、速度与精度对照</span></a></li>
+          <li><a href="ch6.html" data-ch="ch6"><span class="toc-num">06</span><span>答案移远后的边界与设想</span></a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-wrap" id="main-content" tabindex="-1">
+    <article class="prose-col">
+      <p class="chapter-kicker">第 4 章 · 语言解码器内的自适应剪枝（CTP）</p>
+      <h1>模型读到哪一层，才适合继续剪？</h1>
+      <div class="bridge-note"><strong>承接第 3 章：</strong>现在视觉编码器已经把 BTP 和 QTP 留下的视觉区域变成了视觉 Token，并和问题文字一起送进了语言解码器。最自然的想法是“趁早剪、第一层就剪掉大部分”。为什么这么做反而会答错？模型又怎么为每道题自己挑对剪枝层？</div>
+
+      <section class="quick-glossary" aria-labelledby="ch4-30s" style="margin-top:0">
+        <h2 id="ch4-30s">30 秒名词与看图速查（本章核心词）</h2>
+        <ul class="glossary-list">
+          <li><strong>解码器分层</strong>：大语言模型像一条二十多层的阅读流水线，每过一层都会重新汇总上下文，更新每个位置的向量。</li>
+          <li><strong>序列最后位置隐藏向量 <em>x</em><sub>N</sub><sup>ℓ</sup></strong>：在从左到右阅读的因果解码器中，排在最末尾的那个 Token 能同时看到前面全部视觉内容和问题文字。</li>
+          <li><strong>L2 范数 ‖<em>x</em>‖<sub>2</sub></strong>：把向量各分量平方求和再开方得到的欧氏长度；本文只把它当作经验代理信号，不等于概率或置信度百分比。</li>
+          <li><strong>CTP 两步解耦</strong>：第一步用末位向量长度决定“在哪一层剪”（时机）；第二步用该层注意力决定“留下哪些视觉 Token”（对象）。</li>
+        </ul>
+      </section>
+
+      <section id="early-fail" tabindex="-1">
+        <h2>1. 先试最自然的想法：刚进语言解码器第 1 层就剪，会怎样？</h2>
+        <p>既然想尽早省计算，最直觉的方案莫过于：视觉 Token 刚一进语言解码器，就在第 1 层或第 2 层把注意力低的全扔掉。作者在论文 §2 设计了一个干净的逐层诊断实验（Fig. 4）：<strong>每次实验只挑解码器的某一个固定层，在这一层一次性把视觉 Token 剪到只剩 10%，然后换下一层重新跑一遍</strong>。对比三种方案——按注意力挑（黑线 ATTN）、完全随机抽 10%（蓝线 RAND）和完全不剪（红虚线 Baseline）。</p>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag paper">论文原图 · Fig. 4、Fig. 5 与 Fig. 6（点击各自可放大）</span>
+            <span style="color:var(--ink-muted)">Choi et al., CVPR 2026, PDF 第 3 页</span>
+          </div>
+          <div class="figure-grid-2">
+            <div class="figure-frame">
+              <img src="../assets/paper/fig4.png" alt="论文 Fig. 4 原图：在各解码层单独保留 10% Token 的 F1 曲线，浅层注意力剪枝与随机抽接近，15 层后拉开并在 20 层附近达峰值" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=3">
+            </div>
+            <div class="figure-frame">
+              <img src="../assets/paper/fig5.png" alt="论文 Fig. 5 原图：第 15 至 23 层各 L2 范数区间对应的准确率热力格，同一层内 L2 范数越高准确率往往越高" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=3">
+            </div>
+          </div>
+          <div class="figure-frame" style="margin-top:12px">
+            <img src="../assets/paper/fig6.png" alt="论文 Fig. 6 原图：困难样本 Q1 与简单样本 Q2 在第 13 至 23 层的末位向量 L2 范数变化对比，简单题更早达到高范数" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=3">
+          </div>
+          <figcaption><strong>三张原图连起来读：</strong>① <strong>Fig. 4</strong> 横轴是剪枝层号，纵轴是 F1。浅层黑线几乎贴着蓝线，说明浅层注意力并没比乱抽强多少；到第 15 层之后明显拉开，约第 20 层逼近完整基线（这是事后逐层扫描诊断，部署时绝不会每题反复重跑）。② <strong>Fig. 5</strong> 展示第 15–23 层不同末位 L2 范数区间的样本准确率：同一层里，范数越大的格子里数字越高。③ <strong>Fig. 6</strong> 对比困难多跳题 Q1 和简单事实题 Q2：简单题更早拉升末位范数，说明不同题目适合剪枝的深度不同。</figcaption>
+        </figure>
+
+        <p>放回课表例子就一眼明白：在解码器最浅的几层里，模型可能刚刚把注意力放到 “Friday” 或 “Robotics lab” 上，还没来得及把这两个条件交叉定位到第 3 行最右侧的 “C307”。如果此时强行按注意力砍掉九成视觉 Token，<strong>答案格本身还没轮到受关注就被扔掉了</strong>。</p>
+        <p>那能不能干脆给所有题目统一写死“全部等到第 20 层再剪”？代价很明显：等得越晚，前面跑完整序列的层越多；简单题原本早就能剪，却被迫陪着困难题白算了很多层。作者希望模型能根据眼前这道题读得有多充分，<strong>自己挑触发剪枝的那一层</strong>。</p>
+      </section>
+
+      <section id="l2-proxy" tabindex="-1">
+        <h2>2. 为什么看序列最后位置的隐藏向量？L2 范数是什么？</h2>
+        <p>大语言模型解码器采用从前往后读的因果注意力结构：排在前面的视觉 Token 看不到后面的问题，只有<strong>排在整条输入序列最末尾的那个位置（记作 <em>x</em><sub>N</sub><sup>ℓ</sup>）</strong>，在每一层都能同时汇聚前面的所有视觉区域和整句问题。因此，这个位置的隐藏向量就像模型当前这一步的“阅读笔记”。</p>
+        <p>那怎么用一个零开销的标量判断这份“阅读笔记”有没有积累够信息？作者取了这个向量的 <strong>L2 范数（欧氏长度）</strong>：把向量里所有维度数值先平方、求和、再开根号，记作 <em>c</em><sup>ℓ</sup> = ‖<em>x</em><sub>N</sub><sup>ℓ</sup>‖<sub>2</sub>。在 Fig. 5–6 和补充材料 Fig. B 的统计里，作者观察到同一层中这个长度较大的样本平均回答得更准，且简单题更早达到高值。</p>
+
+        <div class="callout warn">
+          <p class="callout-title">严守概念边界：L2 范数只是经验代理信号，不是答对概率</p>
+          <p>向量长度大，并不能在数学上等同于“模型真正理解了文档”。它只是一项在所测模型与设置下经实验相关性检验（并在第 5 章 Table 6 胜过熵与相邻层特征变化）的<strong>经验代理指标</strong>。一旦更换底层模型、大幅改变输入页数或文本分布，阈值都需要重新校准（补充材料 Table B 已证明 1 页、2 页、4 页用了不同的阈值 65、60、45）。</p>
+        </div>
+      </section>
+
+      <section id="ctp" tabindex="-1">
+        <h2>3. CTP 两步解耦：先定时机，再挑位置（式 8–9）</h2>
+        <p>读 CTP 时最容易犯的迷糊，是把两个判断搅在一起。其实它清清楚楚分成先后两步，各管一件事、各用一个独立阈值：</p>
+
+        <div class="formula-box">
+          <div class="formula-eq">
+            <span class="eq-num">式 (8) · 选时机</span>
+            <em>c</em><sup>ℓ</sup> = ‖ <em>x</em><sub>N</sub><sup>ℓ</sup> ‖<sub>2</sub> &nbsp;&nbsp;，&nbsp;&nbsp;
+            ℓ<sup>∗</sup> = min { ℓ | <em>c</em><sup>ℓ</sup> ≥ <em>τ</em><sub>comp</sub> }
+          </div>
+          <div class="formula-eq" style="border-top:1px dashed var(--line);margin-top:8px;padding-top:12px">
+            <span class="eq-num">式 (9) · 选对象</span>
+            <em>X̃</em><sup>ℓ<sup>∗</sup></sup> = { <em>x</em><sub>i</sub><sup>ℓ<sup>∗</sup></sup> ∈ <em>X</em><sup>ℓ<sup>∗</sup></sup> | <em>a</em><sub>i</sub><sup>ℓ<sup>∗</sup></sup> ≥ <em>τ</em><sub>att</sub> }
+          </div>
+          <ul class="formula-vars">
+            <li><strong>第一步（式 8，确定在哪一层动手）</strong>：逐层检查末位隐藏向量的长度 <em>c</em><sup>ℓ</sup>，找到<strong>首次</strong>大于等于理解阈值 <em>τ</em><sub>comp</sub> 的那一层，记作 ℓ<sup>∗</sup>。这一步只回答“什么时候剪”，根本不看具体每个视觉位置的分值。</li>
+            <li><strong>第二步（式 9，决定留下哪些视觉 Token）</strong>：确定层 ℓ<sup>∗</sup> 后，读取该层中最后一个位置分配给各个视觉 Token 的注意力权重 <em>a</em><sub>i</sub><sup>ℓ<sup>∗</sup></sup>。注意力低于阈值 <em>τ</em><sub>att</sub> 的视觉 Token 被剪除，不再进入后续更深的层；问题文本和提示词 Token 始终保留。</li>
+          </ul>
+        </div>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag sim">中文教学原理图（拆解 CTP 两步判断）</span>
+            <span style="color:var(--ink-muted)">点击图片可放大查看</span>
+          </div>
+          <div class="figure-frame">
+            <img src="../assets/diagrams/d4-ctp-two-step.svg" alt="CTP 两步解耦原理图：上排三层按 L2 范数 41、58、72 与阈值 65 选出触发层，下排在该层按末位注意力筛选视觉 Token" data-zoom>
+          </div>
+          <figcaption><strong>一句话记住 CTP：</strong>上面用向量长度<strong>定时机（选层）</strong>，下面用末位注意力<strong>挑位置（选视觉 Token）</strong>。下面亲手调两个独立滑块验证它们的解耦关系。</figcaption>
+        </figure>
+      </section>
+
+      <section class="lab-box wide-block" id="lab-ctp" aria-labelledby="lab-ctp-title">
+        <div class="lab-header">
+          <h3 id="lab-ctp-title">交互实验室 3：CTP 逐层触发演示（先选层，再选视觉 Token）</h3>
+          <span class="source-tag sim">教学模拟读数 · 41 / 58 / 72（非真实模型第 1–3 层）</span>
+        </div>
+        <p style="font-size:15px;margin-bottom:10px">下方展示解码器中<strong>连续三个示意位置</strong>（层 ℓ−1、ℓ、ℓ+1）的末位向量长度教学读数：<strong>41、58、72</strong>。特别注意：<strong>72 是向量长度（L2 范数），绝不是“72% 的答对置信度”</strong>。试试切换不同理解阈值 <code>τ_comp</code>，再单独拖动注意力阈值 <code>τ_att</code>，确认改变 <code>τ_att</code> 不会影响第一步选中的层。</p>
+
+        <div class="lab-controls" role="group" aria-label="CTP 预设场景">
+          <button type="button" class="seg-btn" data-ctp-preset="65">τ_comp = 65（第 3 位置触发）</button>
+          <button type="button" class="seg-btn" data-ctp-preset="58">τ_comp = 58（第 2 位置触发）</button>
+          <button type="button" class="seg-btn accent-btn" data-ctp-preset="80">τ_comp = 80（未触发边界）</button>
+          <button type="button" class="seg-btn" data-ctp-preset="reset">重置</button>
+        </div>
+
+        <div class="slider-grid">
+          <div class="slider-field">
+            <div class="slider-top"><label for="ctp-tau-comp">第一步 · 理解阈值 τ<sub>comp</sub>（决定触发层 ℓ*）</label><strong data-ctp-comp-val>65</strong></div>
+            <input id="ctp-tau-comp" type="range" min="35" max="85" step="1" value="65">
+          </div>
+          <div class="slider-field">
+            <div class="slider-top"><label for="ctp-tau-att">第二步 · 注意力阈值 τ<sub>att</sub>（只决定已选层里留哪些视觉 Token）</label><strong data-ctp-att-val>0.14</strong></div>
+            <input id="ctp-tau-att" type="range" min="0.05" max="0.35" step="0.01" value="0.14">
+          </div>
+        </div>
+
+        <p style="font-family:var(--font-ui);font-size:13.5px;font-weight:600;color:var(--accent-2);margin:0 0 8px">第一步：逐层检测末位向量 L2 范数（选时机）</p>
+        <div class="ctp-layers" data-ctp-layers></div>
+        <div class="lab-status" data-ctp-step1 aria-live="polite"></div>
+
+        <p style="font-family:var(--font-ui);font-size:13.5px;font-weight:600;color:var(--accent-ink);margin:18px 0 8px">第二步：在已选触发层按末位注意力筛视觉 Token（选对象）</p>
+        <div class="ctp-token-list" data-ctp-tokens></div>
+        <div class="lab-status" data-ctp-step2 aria-live="polite"></div>
+      </section>
+
+      <section id="walk-fig10" tabindex="-1">
+        <h2>4. 回到整张图：完整走一遍课表，再对照论文真实样例 Fig. 10</h2>
+        <p>把前四章学完的模块连成一条完整链条，用课表问题 <em>Which room is the robotics lab in on Friday?</em> 从头到尾走一趟：</p>
+        <ol>
+          <li><strong>阶段一（找页）</strong>：检索器前先过一次 BTP 去掉整本手册里的大片空白页边，随后 ColPali 挑出包含本班课表的前 <em>K</em> 页，同时把文档局部嵌入与问题嵌入留存下来。</li>
+          <li><strong>阶段二入口 · BTP</strong>：进问答视觉编码器前，再次按灰度众数筛掉课表四周留白与空白行间距，留下三行清晰课程文字。</li>
+          <li><strong>阶段二入口 · QTP</strong>：复用检索阶段算好的嵌入算相关性地图，经双线性插值对齐到问答网格、高斯平滑把高分扩散到紧邻线索的 <code>C307</code>，删掉和周五无关的周一那行（仅保留高相关区域送进视觉编码器）。</li>
+          <li><strong>语言解码器内 · CTP</strong>：视觉 Token 编码后与问题文本一起逐层阅读。浅层时 <em>c</em><sup>ℓ</sup> 未达 <em>τ</em><sub>comp</sub>，暂不裁剪；读到足够深的层 ℓ<sup>∗</sup> 时末位已把 <code>Friday</code>、<code>Robotics lab</code> 和 <code>C307</code> 关联起来，触发一次注意力裁剪，扔掉剩余干扰位置，轻装走完后面各层输出 <code>C307</code>。</li>
+        </ol>
+        <p>下面切换回论文中的真实文档页面样例（Fig. 10，注意它与前面的教学课表是两个不同例子），亲眼看真实页面在三步之后剩下了什么：</p>
+
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag paper">论文原图 · Fig. 10 真实文档逐阶段可视化（点击可放大）</span>
+            <span style="color:var(--ink-muted)">Choi et al., CVPR 2026, PDF 第 7 页</span>
+          </div>
+          <div class="figure-frame">
+            <img src="../assets/paper/fig10.png" alt="论文 Fig. 10 原图：真实单页文档从 2508 个初始视觉 Token，经 BTP 剩 1340，经 QTP 剩 406，经 CTP 剩 168（约 7%），同时完整保住蓝色线索与红色答案" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=7">
+          </div>
+          <figcaption><strong>读图要点：</strong>先别只盯数字，顺着图中蓝色问题线索与红色答案框从左往右看：(a) 原始单页共 <strong>2,508</strong> 个视觉 Token；(b) BTP 清掉大块背景后剩 1,340（53%）；(c) QTP 进一步去掉与问题无关的正文；(d) CTP 结束后最终只剩 <strong>168 个视觉 Token（约占初始数量的 7%）</strong>，而蓝色线索和红色答案区域依然清晰保留。</figcaption>
+        </figure>
+
+        <div class="callout warn">
+          <p class="callout-title">读 Fig. 10 必记的两条严谨提醒</p>
+          <p><strong>第一，最终只剩 7%，绝不等于整套系统省掉了 93% 的总计算量！</strong> 因为在 CTP 触发之前，前面的视觉编码器和前十几层解码器处理的 Token 数量都远大于 168 个。系统到底省了多少计算、实际跑快了几倍，必须看第 5 章的实测表格。</p>
+          <p><strong>第二，原文勘误记录（请诚实区分）：</strong>论文 Fig. 10(c) 图片下方标注为 <code>406, 16%</code>，但同页 §4.4 正文段落写成 <code>460</code>（补充材料 Fig. C 的 Q1 也标 <code>406</code>，末步因设置略有差异为 197）。两处两端数字 <strong>2,508 → 168</strong> 在主文图与文字中完全一致，因此主线讲述以两端一致数字为准，并如实注明中间值在原论文中存在排版差异。</p>
+        </div>
+
+        <details class="fold">
+          <summary>选学展开：FlashAttention 不保存完整注意力矩阵，CTP 怎么拿到注意力分数？（已核验补充材料与官方代码）</summary>
+          <div class="fold-body">
+            <p>主流大模型加速常用 FlashAttention，它为了省显存，不会把整个 <em>N×N</em> 注意力矩阵存回主显存——那 CTP 第二步的注意力权重从哪来？论文补充材料 §1 说明了极轻量的做法：<strong>只在触发剪枝的那一个选定层 ℓ<sup>∗</sup>，单独拿最后一个位置的 Query 向量和所有 Key 算一次局部注意力（1×<em>N</em>，而不是 <em>N×N</em>）</strong>，以几乎可忽略的额外开销拿回视觉 Token 重要性分数。此外，在官方代码 <code>compression.py</code> 中，CTP 把视觉 Token 注意力除以均值归一化后再与 <code>τ_att</code> 比较，并把激活开关置为关闭（即单次前向最多触发一次）；如果所有层都未达到 <code>τ_comp</code>，代码直接返回 <code>None</code> 跳过本次解码器剪枝。</p>
+          </div>
+        </details>
+
+        <details class="fold">
+          <summary>课堂讲法与可能追问（供汇报备课，不影响独立自学）</summary>
+          <div class="fold-body">
+            <p><strong>讲清 CTP 两步的顺口说法：</strong>“CTP 最容易混的地方是它做两次判断：上面看最后一个位置隐藏向量的长度，首次跨过门槛就选定这一层；下面才在这一层看最后位置分给各个视觉 Token 多少注意力，留高分删低分。记住八个字：上面定时机，下面挑位置。”</p>
+            <p><strong>可能追问：“向量长就证明模型真懂了吗？”</strong> 答：不能说理论证明了“理解”。作者给出 Fig. 5–6 的相关性证据，并在第 5 章 Table 6 中把 L2 范数和熵、相邻层特征变化放在同一套单页实验里横向比对，验证了它在当前模型里作为经验触发信号最稳妥；换新模型时仍需重新验证阈值。</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch4-quiz" class="quiz-box" data-quiz data-answer="a" tabindex="-1">
+        <form>
+          <fieldset>
+            <legend>第 4 章自测：在上面的 CTP 示意读数（41、58、72）中，假设当前设置 τ_comp = 65、τ_att = 0.14。如果现在把 τ_att 从 0.14 调高到 0.25，而 τ_comp 保持 65 不变，会发生什么？</legend>
+            <label class="quiz-opt">
+              <input type="radio" name="ch4q" value="a" data-explain="正确！触发层 ℓ* 完全由第一步的末位 L2 范数和 τ_comp 决定（式 8），所以仍在第三个示意位置（c=72）触发；提高 τ_att 只会在第二步（式 9）里筛掉更多注意力低于 0.25 的视觉 Token。">
+              <span>A. 触发剪枝的层不变（仍在第三个示意位置 72 触发），但该层留下的视觉 Token 数量会变少。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch4q" value="b" data-explain="不对。τ_att 不参与第一步选层判断，它只决定选定层里哪些视觉 Token 被保留。">
+              <span>B. 因为注意力门槛变严了，模型会推迟触发，变成“在所示层中尚未触发”。</span>
+            </label>
+            <label class="quiz-opt">
+              <input type="radio" name="ch4q" value="c" data-explain="不对。72 是隐藏向量的 L2 范数（长度），不是 72% 概率；而且第二步只裁剪低于阈值的视觉 Token，文本问题 Token 始终保留。">
+              <span>C. 模型的答对把握会从 72% 下降到 25%，同时连问题里的英文单词也会一起被删掉。</span>
+            </label>
+          </fieldset>
+          <div class="lab-controls">
+            <button type="submit" class="btn-primary">检查判断</button>
+            <button type="button" class="btn-quiet" data-quiz-reset>重做</button>
+          </div>
+          <div class="quiz-feedback" data-quiz-feedback aria-live="polite"></div>
+        </form>
+      </section>
+
+      <div class="callout indigo">
+        <p class="callout-title">下一章要解决的问题</p>
+        <p>三道剪枝筛子（BTP、QTP、CTP）的数学和直觉都已经拆透了。可方法听起来顺理成章，落到真实 GPU 硬件上跑起来究竟怎么样？算得少一定跑得快吗？删了这么多视觉 Token，回答准确度会不会悄悄下滑，每个模块各自有没有负面副作用？第 5 章逐表核查实验证据和反例。</p>
+      </div>
+
+      <footer class="chapter-foot">
+        <div class="chapter-done-bar">
+          <span>学完核对：能否解释浅层剪枝为何失效、为什么看末位 L2 范数、CTP 两步各用哪个阈值，以及为何 7% 剩余不等于 93% 总省算？</span>
+          <button type="button" class="btn-quiet" data-mark-chapter="ch4" aria-pressed="false">标记本章已掌握</button>
+        </div>
+        <nav class="next-prev-nav" aria-label="章节切换">
+          <a class="nav-link-card" href="ch3.html"><small>← 上一章</small><strong>第 3 章：进入视觉编码器前怎么挑区域</strong></a>
+          <a class="nav-link-card next" href="ch5.html"><small>继续下一章 →</small><strong>第 5 章：少算、跑得快、答得准，能否同时成立？</strong></a>
+        </nav>
+      </footer>
+    </article>
+  </main>
+</div>
+
+<dialog id="figure-lightbox" class="modal-dialog" closedby="any" aria-labelledby="lightbox-caption">
+  <div class="modal-head">
+    <strong id="lightbox-caption">图表放大预览</strong>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-quiet" id="lightbox-zoom-toggle">100% 原尺寸</button>
+      <button type="button" class="btn-quiet" id="lightbox-close">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="modal-body"><img id="lightbox-img" alt=""></div>
+</dialog>
+
+<dialog id="fig7-modal" class="modal-dialog" closedby="any" aria-labelledby="fig7-modal-title">
+  <div class="modal-head">
+    <strong id="fig7-modal-title">DocPrune 全景总图（Fig. 7）· 当前位于第 4 章（解码器内 CTP）</strong>
+    <button type="button" class="btn-quiet" id="fig7-modal-close">回到原处继续</button>
+  </div>
+  <div class="modal-body">
+    <img src="../assets/paper/fig7.png" alt="DocPrune 论文 Fig. 7 全景总图">
+    <div class="fig7-jump-grid">
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch1" href="ch1.html"><strong>第 1 章 · 找页与分块</strong>两阶段公式 1–2</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch2" href="ch2.html"><strong>第 2 章 · 编码器瓶颈</strong>FastV 对照与三大观察</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch3" href="ch3.html#btp"><strong>第 3 章 · BTP &amp; QTP</strong>编码前双筛选实验室</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch4" href="ch4.html#ctp"><strong>第 4 章 · CTP 逐层剪枝</strong>末位范数与注意力裁剪</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch5" href="ch5.html"><strong>第 5 章 · 实验与反例</strong>Tables 2 / 4 / 5 / 6</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch6" href="ch6.html"><strong>第 6 章 · 远列边界</strong>同预算设想与迁移挑战</a>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

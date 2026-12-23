@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warmpaper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DocPrune（CVPR 2026）中文论文精读站：从一张简化课表出发，循序渐进学懂 BTP、QTP、CTP 机制、手算算例、实验证据与宽表远端风险。">
+  <title>DocPrune 论文精读站｜高效多模态文档问答</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23BE5A3B'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' text-anchor='middle' fill='%23FAF7F1'%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>[data-theme]{color-scheme:light}</style>
+  <script defer src="assets/app.js"></script>
+  <script defer src="assets/widgets.js"></script>
+</head>
+<body data-stage="overview">
+<div class="paper-grain" aria-hidden="true"></div>
+<a class="skip-link visually-hidden" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="btn-quiet" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar">
+        <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>目录</span>
+      </button>
+      <a class="brand" href="index.html">DocPrune 论文精读 <span class="brand-sub">CVPR 2026 · 独立中文学习站</span></a>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-quiet" data-open-fig7>总图定位 (Fig. 7)</button>
+      <a class="btn-primary" href="chapters/ch1.html">开始第 1 章 →</a>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+<div class="page-shell" id="page-shell">
+  <aside class="sidebar" id="sidebar" aria-label="全站学习导航">
+    <div class="sidebar-head">
+      <span class="sidebar-title">学习路径 · 6 章完整版</span>
+      <button type="button" class="btn-quiet" id="sidebar-close" aria-label="收起目录" style="min-block-size:28px;padding:2px 8px">×</button>
+    </div>
+    <div class="progress-box">
+      <div class="progress-row"><span data-progress-count>0 / 6 章已掌握</span><strong data-progress-pct>0%</strong></div>
+      <div class="progress-track"><div class="progress-fill" data-progress-bar></div></div>
+    </div>
+    <nav class="toc-nav" aria-label="章节与核心机制直达">
+      <div class="toc-group">
+        <p class="toc-label">总览与热身</p>
+        <ul class="toc-list">
+          <li><a href="index.html" aria-current="page"><span class="toc-num">00</span><span>课表热身与全站地图</span></a></li>
+        </ul>
+      </div>
+      <div class="toc-group">
+        <p class="toc-label">六章主线</p>
+        <ul class="toc-list">
+          <li><a href="chapters/ch1.html" data-ch="ch1"><span class="toc-num">01</span><span>找到页后为何还费算力</span></a></li>
+          <li><a href="chapters/ch2.html" data-ch="ch2"><span class="toc-num">02</span><span>已有剪枝省了哪一段</span></a></li>
+          <li><a href="chapters/ch3.html" data-ch="ch3"><span class="toc-num">03</span><span>编码前怎么挑区域</span></a></li>
+          <li><a href="chapters/ch4.html" data-ch="ch4"><span class="toc-num">04</span><span>读到哪一层再继续剪</span></a></li>
+          <li><a href="chapters/ch5.html" data-ch="ch5"><span class="toc-num">05</span><span>算力、速度与精度对照</span></a></li>
+          <li><a href="chapters/ch6.html" data-ch="ch6"><span class="toc-num">06</span><span>答案移远后的边界与设想</span></a></li>
+        </ul>
+      </div>
+      <div class="toc-group">
+        <p class="toc-label">直达机制与交互</p>
+        <ul class="toc-list">
+          <li><a href="chapters/ch3.html#btp"><span class="toc-num">↗</span><span>BTP 像素算例实验室</span></a></li>
+          <li><a href="chapters/ch3.html#qtp"><span class="toc-num">↗</span><span>QTP 相关性地图实验室</span></a></li>
+          <li><a href="chapters/ch4.html#ctp"><span class="toc-num">↗</span><span>CTP 逐层触发实验室</span></a></li>
+          <li><a href="#fig7-map"><span class="toc-num">↗</span><span>Fig. 7 论文全景总图</span></a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-wrap" id="main-content" tabindex="-1">
+    <div class="prose-col">
+      <div class="return-banner" id="return-reading-banner" hidden>
+        <span>你刚才从章节跳到了总图，查看后可以一键回到原处继续读。</span>
+        <div>
+          <a href="#" class="btn-primary" style="margin-right:8px">回到刚才阅读处</a>
+          <button type="button" class="btn-quiet">关闭提示</button>
+        </div>
+      </div>
+
+      <section class="home-hero">
+        <div>
+          <p class="chapter-kicker">CVPR 2026 论文精读 · 零前置可独立自学</p>
+          <h1>找到正确的一页之后，模型怎样少看无用区域却不漏答案？</h1>
+          <p class="lead">这篇站点的目标是让你在不预设背景知识的前提下，从头读懂 <em>DocPrune</em>：能画出双阶段与三模块流程图，能手算核心算例，能看懂实验表里的反例，并识别“答案离线索太远”时的结构风险。</p>
+        </div>
+        <div class="hero-meta-strip">
+          <div><strong>论文原题</strong>DocPrune: Efficient Document Question Answering via Background, Question, and Comprehension-aware Token Pruning</div>
+          <div><strong>作者与出处</strong>Joonmyung Choi et al. · CVPR 2026（Open Access PDF 第 1–10 页）</div>
+          <div><strong>学习约定</strong>严格区分论文实测、教学模拟与扩展设想；阅读进度仅保存在本机浏览器</div>
+        </div>
+      </section>
+
+      <section class="lab-box" id="warmup-c307" aria-labelledby="warmup-title">
+        <div class="lab-header">
+          <h2 id="warmup-title" style="margin:0;padding:0;border:0;font-size:21px">先别背缩写：请你在下面课表里找出教室号</h2>
+          <span class="source-tag sim">教学构造案例 · 贯穿全站</span>
+        </div>
+        <p style="margin-bottom:10px">假设你已经从几十页选课手册里翻到了自己班这一页。现在回答一个问题：<strong>Which room is the robotics lab in on Friday?</strong>（周五的机器人实验课在哪间教室？）</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="贯穿全站的简化课表">
+          <table class="timetable-interactive">
+            <thead>
+              <tr>
+                <th scope="col">Day（星期）</th>
+                <th scope="col">Session（课程）</th>
+                <th scope="col">Room（教室，点击验证）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Monday</td>
+                <td>Robotics lab</td>
+                <td><button type="button" class="room-pick-btn" data-pick-room="B112">B112</button></td>
+              </tr>
+              <tr>
+                <td>Friday</td>
+                <td>Computer vision</td>
+                <td><button type="button" class="room-pick-btn" data-pick-room="A204">A204</button></td>
+              </tr>
+              <tr>
+                <td>Friday</td>
+                <td>Robotics lab</td>
+                <td><button type="button" class="room-pick-btn" data-pick-room="C307">C307</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lab-controls" role="group" aria-label="分步查看视线路径">
+          <button type="button" class="seg-btn" data-warmup-mode="friday" aria-pressed="false">1. 只看 Friday</button>
+          <button type="button" class="seg-btn" data-warmup-mode="robotics" aria-pressed="false">2. 只看 Robotics lab</button>
+          <button type="button" class="seg-btn accent-btn" data-warmup-mode="reveal" aria-pressed="false">3. 揭示答案 C307</button>
+          <button type="button" class="seg-btn" data-warmup-mode="reset">重置</button>
+        </div>
+        <div class="lab-status" data-warmup-status aria-live="polite">先别急着看答案：直接点击表中你认为正确的教室编号，或用上方按钮分步拆解你的视线路径。</div>
+        <p class="table-note" style="margin:10px 0 0">说明：这张简化课表是专为理解算法构造的教学样例，与真实课程无关。接下来 6 章都会反复回到它，每章用它解决一个新问题。</p>
+      </section>
+
+      <section class="quick-glossary" aria-labelledby="glossary-30s">
+        <h2 id="glossary-30s">30 秒名词与看图速查</h2>
+        <p style="font-size:14.5px;color:var(--ink-muted);margin-bottom:12px">正文首次遇到专业词时都会结合课表展开讲；这里先给你一张速查卡片，方便随时回看：</p>
+        <ul class="glossary-list">
+          <li><strong>视觉语言模型（VLM）</strong>：既能“看”整页文档图片，又能“读”文字问题并生成答案的多模态模型，本文主实验用 Qwen2-VL 7B。</li>
+          <li><strong>视觉 Token</strong>：模型把整页文档切块编码后得到的一串数字向量单元，一张高分辨率页常有上千个，页边空白也会占位置。</li>
+          <li><strong>BTP（背景剪枝）</strong>：看整页灰度众数，在模型读图之前先扔掉大块空白页边和行间留白。</li>
+          <li><strong>QTP（问题感知剪枝）</strong>：复用前面“找页”阶段算好的特征，在问答编码前筛掉跟当前问题无关的文字区域。</li>
+          <li><strong>CTP（理解感知剪枝）</strong>：进入语言模型后，先用末位向量长度判断读到哪一层已足够把握，再按注意力删掉多余视觉位置。</li>
+          <li><strong>图注三色标签</strong>：<span class="source-tag paper">论文原图 / 实测</span> 来自 CVPR 2026 正式论文；<span class="source-tag sim">教学模拟</span> 为方便手算自拟；<span class="source-tag idea">扩展设想</span> 为本组提出的待验方案。</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="roadmap-heading">
+        <h2 id="roadmap-heading">六章学习路线（每章对应一个核心问题）</h2>
+        <p>建议按顺序从第 1 章读到第 6 章；如果你已经熟悉文档问答基础，也可以直接跳到对应机制或实验章节。</p>
+        <div class="roadmap-list">
+          <a class="roadmap-card" href="chapters/ch1.html" data-ch="ch1">
+            <div>
+              <span class="chapter-kicker">第 1 章 · 问题与基础概念</span>
+              <h3>找到正确的一页后，为什么还要花这么多算力？</h3>
+              <p>分清 OCR、文档解析与文档视觉问答；看清像素分块、视觉 Token 与文本 Token 的区别；读懂检索与问答公式 (1)–(2)。</p>
+            </div>
+            <div class="roadmap-foot"><span>式 1–2 · ColPali 与 Qwen2-VL</span><span data-ch-status>开始学习</span></div>
+          </a>
+          <a class="roadmap-card" href="chapters/ch2.html" data-ch="ch2">
+            <div>
+              <span class="chapter-kicker">第 2 章 · 瓶颈诊断与全景</span>
+              <h3>已有剪枝省了哪一段计算？</h3>
+              <p>用 FastV 四页对照揭示视觉编码器瓶颈；辨析 TFLOPs、samples/s 与单请求延迟；串讲 Fig. 7 双阶段系统全景。</p>
+            </div>
+            <div class="roadmap-foot"><span>Fig. 2–3 · Fig. 7 总图</span><span data-ch-status>开始学习</span></div>
+          </a>
+          <a class="roadmap-card" href="chapters/ch3.html" data-ch="ch3">
+            <div>
+              <span class="chapter-kicker">第 3 章 · 编码前双筛选（含 2 个交互实验室）</span>
+              <h3>进入问答视觉编码器之前，怎么挑区域？</h3>
+              <p>手算 BTP 灰度众数与 100 像素边界算例（式 3–4）；亲手操作 QTP 换题、插值对齐、高斯平滑与远列证据丢失（式 5–7）。</p>
+            </div>
+            <div class="roadmap-foot"><span>式 3–7 · Fig. 8–9 · 双交互</span><span data-ch-status>开始学习</span></div>
+          </a>
+          <a class="roadmap-card" href="chapters/ch4.html" data-ch="ch4">
+            <div>
+              <span class="chapter-kicker">第 4 章 · 解码器内自适应剪枝（含 1 个交互实验室）</span>
+              <h3>模型读到哪一层，才适合继续剪？</h3>
+              <p>读懂 Fig. 4–6 浅层失效与难易样本差异；动手实验 CTP 选层与选 Token 两步解耦（式 8–9）；走通 Fig. 10 真实样例。</p>
+            </div>
+            <div class="roadmap-foot"><span>式 8–9 · Fig. 4–6 &amp; 10 · 交互</span><span data-ch-status>开始学习</span></div>
+          </a>
+          <a class="roadmap-card" href="chapters/ch5.html" data-ch="ch5">
+            <div>
+              <span class="chapter-kicker">第 5 章 · 实验证据与反例辨析</span>
+              <h3>少算、跑得快、答得准，能否同时成立？</h3>
+              <p>分步读懂 Table 2 主结果、Table 5 逐步消融与 F1 回落、Table 6 触发信号对照，并用 DivPrune 与 DUDE 案例识别边界。</p>
+            </div>
+            <div class="roadmap-foot"><span>Tables 2 / 4 / 5 / 6 / B</span><span data-ch-status>开始学习</span></div>
+          </a>
+          <a class="roadmap-card" href="chapters/ch6.html" data-ch="ch6">
+            <div>
+              <span class="chapter-kicker">第 6 章 · 边界思考与迁移检验</span>
+              <h3>把答案移远，方法还能找到它吗？</h3>
+              <p>将 Room 列移远测试局部平滑盲区；设计同预算同行保护公平实验与 Pareto 权衡思路；完成不同版式新题迁移判断。</p>
+            </div>
+            <div class="roadmap-foot"><span>扩展设想 · 综合迁移挑战</span><span data-ch-status>开始学习</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section id="fig7-map" tabindex="-1" aria-labelledby="fig7-heading">
+        <h2 id="fig7-heading">全站导航总图：先记住 DocPrune 的全貌（论文 Fig. 7）</h2>
+        <p>学习后续任意一章时，你都可以点击顶栏的<strong>“总图定位 (Fig. 7)”</strong>随时回到这张图，看清当前模块处在整条流水线的哪一个路口，再一键回到原处继续阅读。</p>
+        <figure class="figure-card wide-block">
+          <div class="figure-meta">
+            <span class="source-tag paper">论文原图 · Fig. 7（点击可放大）</span>
+            <span style="color:var(--ink-muted)">Choi et al., CVPR 2026, PDF 第 4 页</span>
+          </div>
+          <div class="figure-frame">
+            <img src="assets/paper/fig7.png" alt="论文 Fig. 7 原图：DocPrune 两阶段架构总览，上半部分为证据页检索阶段含 BTP，下半部分为问答阶段含 BTP、QTP 与 LLM 解码器内 CTP，中间连线复用检索嵌入" data-zoom data-fallback-url="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf#page=4">
+          </div>
+          <figcaption><strong>怎么看这张总图：</strong>先看左半边（Stage 1 检索找页）：文档进编码器前先过一次 BTP 筛空白，算完文档与问题嵌入后选出前 K 页。再看右半边（Stage 2 看图问答）：选中的页进入问答视觉编码器之前，先经 BTP 筛空白，并借用中间连线传来的检索特征做 QTP 筛问题无关区；进入大语言模型后，再由 CTP 根据理解程度决定何时继续裁剪。</figcaption>
+        </figure>
+        <div class="fig7-jump-grid" aria-label="从总图直达各模块">
+          <a class="fig7-jump-link" href="chapters/ch1.html#two-stage"><strong>两阶段基础流水线</strong>第 1 章 · 式 1–2 与分块</a>
+          <a class="fig7-jump-link" href="chapters/ch3.html#btp"><strong>BTP 背景剪枝</strong>第 3 章 · 式 3–4 与像素实验</a>
+          <a class="fig7-jump-link" href="chapters/ch3.html#qtp"><strong>QTP 问题感知剪枝</strong>第 3 章 · 跨阶段复用与热图</a>
+          <a class="fig7-jump-link" href="chapters/ch4.html#ctp"><strong>CTP 理解感知剪枝</strong>第 4 章 · 末位范数与逐层触发</a>
+          <a class="fig7-jump-link" href="chapters/ch5.html#table2"><strong>主实验与消融</strong>第 5 章 · 速度、算力与回落</a>
+          <a class="fig7-jump-link" href="chapters/ch6.html#wide-table"><strong>远端证据边界</strong>第 6 章 · 宽表设想与迁移题</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="sources-heading">
+        <h2 id="sources-heading">原始资料与依据边界</h2>
+        <ul>
+          <li><strong>正式论文（CVPR 2026 Open Access）</strong>：<a href="https://openaccess.thecvf.com/content/CVPR2026/papers/Choi_DocPrune_Efficient_Document_Question_Answering_via_Background_Question_and_Comprehension-aware_CVPR_2026_paper.pdf" target="_blank" rel="noopener noreferrer">CVF 官方 PDF（页码 3543–3552）↗</a></li>
+          <li><strong>官方补充材料</strong>：<a href="https://openaccess.thecvf.com/content/CVPR2026/supplemental/Choi_DocPrune_Efficient_Document_CVPR_2026_supplemental.pdf" target="_blank" rel="noopener noreferrer">CVF 补充材料 PDF（含 2×2 合并对齐、FlashAttention 适配与 Table A/B）↗</a></li>
+          <li><strong>可检索网页全文</strong>：<a href="https://arxiv.org/html/2604.22281v1" target="_blank" rel="noopener noreferrer">arXiv HTML 版本 ↗</a>（图表编号均以 CVPR 正式 PDF 为准）</li>
+          <li><strong>官方公开实现（Apache 2.0）</strong>：<a href="https://github.com/mlvlab/DOCPRUNE" target="_blank" rel="noopener noreferrer">github.com/mlvlab/DOCPRUNE ↗</a>（已核验 <code>compression.py</code> 与 <code>modeling_qwen2_vl.py</code> 中的剪枝挂钩；正文中以论文公式为主，实现差异在折叠区注明）</li>
+        </ul>
+        <p style="font-size:14px;color:var(--ink-muted)">本学习站仅作本地学术精读与课堂辅助用途，不代表原作者立场，也不包含在线大模型实时前向推理；全部互动模块均标明教学模拟条件。</p>
+      </section>
+
+      <footer class="site-footer">
+        <span>DocPrune 中文论文精读站 · 纯静态本地运行 · 学习记录仅存当前浏览器</span>
+        <button type="button" class="btn-quiet" id="reset-all-progress" style="min-block-size:28px;font-size:12px">重置全部章节进度</button>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<dialog id="figure-lightbox" class="modal-dialog" closedby="any" aria-labelledby="lightbox-caption">
+  <div class="modal-head">
+    <strong id="lightbox-caption">图表放大预览</strong>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-quiet" id="lightbox-zoom-toggle">100% 原尺寸</button>
+      <button type="button" class="btn-quiet" id="lightbox-close">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="modal-body">
+    <img id="lightbox-img" alt="">
+  </div>
+</dialog>
+
+<dialog id="fig7-modal" class="modal-dialog" closedby="any" aria-labelledby="fig7-modal-title">
+  <div class="modal-head">
+    <strong id="fig7-modal-title">DocPrune 全景总图（Fig. 7）· 点击模块可直达或关闭回到原处</strong>
+    <button type="button" class="btn-quiet" id="fig7-modal-close">回到原处继续</button>
+  </div>
+  <div class="modal-body">
+    <img src="assets/paper/fig7.png" alt="DocPrune 论文 Fig. 7 全景总图">
+    <div class="fig7-jump-grid">
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch1" href="chapters/ch1.html"><strong>第 1 章 · 找页与分块</strong>两阶段公式 1–2</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch2" href="chapters/ch2.html"><strong>第 2 章 · 编码器瓶颈</strong>FastV 对照与三大观察</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch3" href="chapters/ch3.html#btp"><strong>第 3 章 · BTP &amp; QTP</strong>编码前双筛选实验室</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch4" href="chapters/ch4.html#ctp"><strong>第 4 章 · CTP 逐层剪枝</strong>末位范数与注意力裁剪</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch5" href="chapters/ch5.html"><strong>第 5 章 · 实验与反例</strong>Tables 2 / 4 / 5 / 6</a>
+      <a class="fig7-jump-link" data-jump-stage data-stage-node="ch6" href="chapters/ch6.html"><strong>第 6 章 · 远列边界</strong>同预算设想与迁移挑战</a>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

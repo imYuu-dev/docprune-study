@@ -1,0 +1,12 @@
+# OS & Editor noise
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+
+# Local working notes & temporary audit outputs
+_audit/
+scratch/
+DESIGN_LOCK.md
+STORY.md
+*.pdf
