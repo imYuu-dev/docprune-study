@@ -55,6 +55,8 @@ html {
   font-size: 17px;
   line-height: 1.82;
   letter-spacing: 0.012em;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -108,7 +110,7 @@ a { color: var(--accent-2); text-decoration-thickness: 1px; text-underline-offse
 }
 button { cursor: pointer; touch-action: manipulation; }
 button:active:not(:disabled) { transform: scale(0.97); }
-.num, td, th, .metric-val { font-variant-numeric: tabular-nums; }
+.num, td, th, .metric-val { font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
 
 /* Sticky Liquid-Glass Topbar (small floating control layer only) */
 .site-header {
@@ -272,7 +274,8 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .toc-list a .toc-num {
   color: var(--ink-muted);
   font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
   flex-shrink: 0;
 }
 .toc-list a.is-done .toc-num { color: var(--keep); font-weight: 700; }
@@ -460,6 +463,8 @@ code {
   font-family: Georgia, "Noto Serif SC", serif;
   font-size: 20px;
   line-height: 1.65;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
   color: var(--ink);
   text-align: center;
 }
@@ -827,7 +832,7 @@ details.fold .fold-body p:last-child { margin-bottom: 0; }
   background: #FBF1EC;
 }
 .ctp-layer-card.is-after { border-style: dashed; opacity: 0.72; }
-.ctp-norm-big { font-family: var(--font-display); font-size: 28px; font-weight: 600; color: var(--ink); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ctp-norm-big { font-family: var(--font-display); font-size: 28px; font-weight: 600; color: var(--ink); line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
 .ctp-token-list { display: grid; gap: 8px; }
 .ctp-token-row {
   display: grid;
