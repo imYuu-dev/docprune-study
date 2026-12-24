@@ -20,9 +20,9 @@
   <rect x="24" y="22" width="872" height="72" rx="6" fill="#EDF3F4" stroke="#B7CDD3"/>
   <text x="40" y="45" font-size="12.5" font-weight="600" fill="#245B6B">来自阶段一（检索器已算好，无需重算大模型）</text>
   <rect x="40" y="54" width="230" height="28" rx="4" fill="#FAF7F1" stroke="#245B6B"/>
-  <text x="155" y="72" text-anchor="middle" font-size="12" fill="#1A1714">文档局部嵌入 E_doc（如 32×32 网格）</text>
+  <text x="155" y="72" text-anchor="middle" font-size="12" fill="#1A1714">文档局部嵌入 <tspan font-style="italic">E</tspan><tspan dy="-4" font-size="9">doc</tspan><tspan dy="4">（如 32×32 网格）</tspan></text>
   <rect x="300" y="54" width="230" height="28" rx="4" fill="#FAF7F1" stroke="#245B6B"/>
-  <text x="415" y="72" text-anchor="middle" font-size="12" fill="#1A1714">问题词元嵌入 E_qst（如 Friday、robotics）</text>
+  <text x="415" y="72" text-anchor="middle" font-size="12" fill="#1A1714">问题词元嵌入 <tspan font-style="italic">E</tspan><tspan dy="-4" font-size="9">qst</tspan><tspan dy="4">（如 Friday、robotics）</tspan></text>
   <text x="556" y="72" font-size="12" fill="#332E28">直接复用现成向量 → 不额外引入视觉重编码</text>
 
   <!-- Cross-stage orthogonal connectors -->
@@ -40,7 +40,7 @@
     <rect x="34" y="142" width="60" height="18" rx="2" fill="#245B6B"/>
     <text x="64" y="155" text-anchor="middle" font-size="10.5" fill="#FAF7F1">步骤 1 · 式 5</text>
     <text x="129" y="182" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">逐词余弦相似度求和</text>
-    <text x="129" y="204" text-anchor="middle" font-size="12" fill="#332E28">s_i = Σ cos(e_doc_i, e_qst_j)</text>
+    <text x="129" y="204" text-anchor="middle" font-size="12" fill="#332E28"><tspan font-style="italic">s</tspan><tspan dy="3" font-size="9" font-style="italic">i</tspan><tspan dy="-3"> = Σ cos(</tspan><tspan font-style="italic">e</tspan><tspan dy="3" font-size="9" font-style="italic">i</tspan><tspan dy="-7" font-size="8.5">doc</tspan><tspan dy="4">, </tspan><tspan font-style="italic">e</tspan><tspan dy="3" font-size="9" font-style="italic">j</tspan><tspan dy="-7" font-size="8.5">qst</tspan><tspan dy="4">)</tspan></text>
     <text x="129" y="226" text-anchor="middle" font-size="11.5" fill="#5C544B">只高亮问题关键词处</text>
     <text x="129" y="244" text-anchor="middle" font-size="11.5" fill="#9E3F22">答案 C307 此时常偏低</text>
   </g>
@@ -61,7 +61,7 @@
     <rect x="498" y="132" width="188" height="128" rx="6" fill="#FBF1EC" stroke="#BE5A3B" stroke-width="1.6"/>
     <rect x="508" y="142" width="60" height="18" rx="2" fill="#BE5A3B"/>
     <text x="538" y="155" text-anchor="middle" font-size="10.5" fill="#FAF7F1">步骤 3 · 式 6</text>
-    <text x="592" y="182" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">二维高斯平滑 S' = G_σ ∗ S</text>
+    <text x="592" y="182" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">二维高斯平滑 <tspan font-style="italic">S'</tspan> = <tspan font-style="italic">G</tspan><tspan dy="3" font-size="10" font-style="italic">σ</tspan><tspan dy="-3"> ∗ </tspan><tspan font-style="italic">S</tspan></text>
     <text x="592" y="205" text-anchor="middle" font-size="11.5" fill="#332E28">把关键词高分向邻域扩散</text>
     <text x="592" y="224" text-anchor="middle" font-size="11.5" fill="#332E28">帮紧邻线索的答案格过筛</text>
     <text x="592" y="242" text-anchor="middle" font-size="11.5" fill="#9E3F22">局限：离得太远仍会衰减</text>
@@ -73,7 +73,7 @@
     <rect x="738" y="142" width="60" height="18" rx="2" fill="#2D6A4F"/>
     <text x="768" y="155" text-anchor="middle" font-size="10.5" fill="#FAF7F1">步骤 4 · 式 7</text>
     <text x="812" y="182" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1714">阈值筛选保留</text>
-    <text x="812" y="205" text-anchor="middle" font-size="12" fill="#332E28">保留 S'_i ≥ τ_qst</text>
+    <text x="812" y="205" text-anchor="middle" font-size="12" fill="#332E28">保留 <tspan font-style="italic">S'</tspan><tspan dy="3" font-size="9" font-style="italic">i</tspan><tspan dy="-3"> ≥ </tspan><tspan font-style="italic">τ</tspan><tspan dy="3" font-size="9">qst</tspan></text>
     <text x="812" y="224" text-anchor="middle" font-size="11.5" fill="#5C544B">与 BTP 前景掩码取交集</text>
     <text x="812" y="242" text-anchor="middle" font-size="11.5" fill="#2D6A4F">送入问答视觉编码器</text>
   </g>

@@ -1,27 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" role="img" aria-labelledby="d6-title d6-desc" style="font-family: Georgia, 'Noto Serif SC', 'STSong', serif; font-variant-numeric: lining-nums tabular-nums; font-feature-settings: 'lnum' 1, 'tnum' 1;">
-  <title id="d6-title">宽表远端答案格风险与同预算同行保护研究设想</title>
-  <desc id="d6-desc">对比标准 3 列课表与插入三列后的 6 列宽表。原版 QTP 的局部高斯平滑在宽表上难以覆盖最右侧的 C307；右侧展示在固定每题视觉 Token 总预算下，将一小部分配额用于同行远端格保护的对照实验设想。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 370" role="img" aria-labelledby="d6-title d6-desc" style="font-family: Georgia, 'Noto Serif SC', 'STSong', serif; font-variant-numeric: lining-nums tabular-nums; font-feature-settings: 'lnum' 1, 'tnum' 1;">
+  <title id="d6-title">同 6 列课表互换 Room 与 Cap. 后的远端答案风险与同预算同行保护设想</title>
+  <desc id="d6-desc">固定同一张 6 列课表内容，仅互换 Room 与 Cap. 列位置。原版 QTP 的局部高斯平滑光晕落到紧邻线索的 Cap. 格（30）上，覆盖不到最右侧的 C307；下方展示在固定每题视觉 Token 总预算下，将一小部分配额用于同行远端格保护的对照实验设想。</desc>
   <defs>
     <marker id="arr6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 1 1 L 9 5 L 1 9 z" fill="#245B6B"/>
     </marker>
   </defs>
 
-  <rect width="920" height="340" rx="8" fill="#FAF7F1"/>
-  <rect x="0.5" y="0.5" width="919" height="339" rx="8" fill="none" stroke="#D8D0C3"/>
+  <rect width="920" height="370" rx="8" fill="#FAF7F1"/>
+  <rect x="0.5" y="0.5" width="919" height="369" rx="8" fill="none" stroke="#D8D0C3"/>
 
-  <text x="28" y="34" font-size="14" font-weight="600" fill="#1A1714">扩展研究设想（论文未实施）：把 Room 列移远后，局部平滑为何会失效？</text>
-  <text x="28" y="54" font-size="12" fill="#5C544B">固定问题与答案（C307），只拉大线索列与答案列的水平距离，检验原版 QTP 与“同预算同行保护”的差异</text>
+  <text x="28" y="34" font-size="14" font-weight="600" fill="#1A1714">扩展研究设想（论文未实施）：同 6 列互换 Room 与 Cap. 后，局部平滑为何会失效？</text>
+  <text x="28" y="54" font-size="12" fill="#5C544B">固定问题、答案（C307）与全部 6 列文字，只互换 Room 和 Cap. 列位置，检验原版 QTP 与“同预算同行保护”的差异</text>
 
-  <!-- Left/Top: Narrow vs Wide -->
-  <rect x="28" y="74" width="864" height="108" rx="6" fill="#F4EFE6" stroke="#C7BEB0"/>
-  <text x="44" y="96" font-size="12.5" font-weight="600" fill="#9E3F22">现状风险：6 列宽表上的标准 QTP（局部高斯平滑覆盖不到最右列）</text>
+  <!-- Top box: well-separated heading + dashed halo label + 6-column row -->
+  <rect x="28" y="74" width="864" height="136" rx="6" fill="#F4EFE6" stroke="#C7BEB0"/>
+  <text x="44" y="98" font-size="12.5" font-weight="600" fill="#9E3F22">现状风险：仅互换 Room 与 Cap. 列后，标准 QTP 的局部平滑光晕落在 30 上，够不到最右列</text>
 
-  <!-- 6-column row illustration -->
-  <g transform="translate(44,110)">
+  <!-- 6-column row illustration (y shifted cleanly to 136 so top label at y=126 has 28px clearance from y=98 heading) -->
+  <g transform="translate(44,136)">
     <!-- Gaussian halo only covering cols 1-3 -->
     <rect x="-4" y="-4" width="380" height="58" rx="8" fill="#EDF3F4" stroke="#245B6B" stroke-dasharray="4,3"/>
-    <text x="186" y="-8" text-anchor="middle" font-size="10.5" fill="#245B6B">局部高斯平滑能罩住的邻域</text>
+    <text x="186" y="-10" text-anchor="middle" font-size="11" font-weight="600" fill="#245B6B">局部高斯平滑能罩住的邻域（光晕落到第 3 列 30）</text>
 
     <rect x="4" y="4" width="112" height="42" rx="3" fill="#245B6B"/>
     <text x="60" y="21" text-anchor="middle" font-size="11" fill="#FAF7F1">Day</text>
@@ -31,42 +31,42 @@
     <text x="192" y="21" text-anchor="middle" font-size="11" fill="#FAF7F1">Session</text>
     <text x="192" y="38" text-anchor="middle" font-size="12" font-weight="600" fill="#FAF7F1">Robotics lab</text>
 
-    <rect x="268" y="4" width="100" height="42" rx="3" fill="#FAF7F1" stroke="#B4AA99"/>
-    <text x="318" y="21" text-anchor="middle" font-size="10.5" fill="#5C544B">Building</text>
-    <text x="318" y="38" text-anchor="middle" font-size="11.5" fill="#332E28">Eng-2</text>
+    <rect x="268" y="4" width="100" height="42" rx="3" fill="#E1EBEC" stroke="#245B6B"/>
+    <text x="318" y="21" text-anchor="middle" font-size="10.5" fill="#245B6B">Cap.（互换来）</text>
+    <text x="318" y="38" text-anchor="middle" font-size="12" font-weight="600" fill="#245B6B">30 · 沾到光晕</text>
 
-    <rect x="384" y="4" width="124" height="42" rx="3" fill="#EAE3D7" stroke="#B4AA99"/>
-    <text x="446" y="21" text-anchor="middle" font-size="10.5" fill="#5C544B">Instructor</text>
-    <text x="446" y="38" text-anchor="middle" font-size="11.5" fill="#5C544B">Prof. Li</text>
+    <rect x="384" y="4" width="118" height="42" rx="3" fill="#EAE3D7" stroke="#B4AA99"/>
+    <text x="443" y="21" text-anchor="middle" font-size="10.5" fill="#5C544B">Bldg</text>
+    <text x="443" y="38" text-anchor="middle" font-size="11.5" fill="#5C544B">West</text>
 
-    <rect x="520" y="4" width="104" height="42" rx="3" fill="#EAE3D7" stroke="#B4AA99"/>
-    <text x="572" y="21" text-anchor="middle" font-size="10.5" fill="#5C544B">Capacity</text>
-    <text x="572" y="38" text-anchor="middle" font-size="11.5" fill="#5C544B">40 seats</text>
+    <rect x="514" y="4" width="110" height="42" rx="3" fill="#EAE3D7" stroke="#B4AA99"/>
+    <text x="569" y="21" text-anchor="middle" font-size="10.5" fill="#5C544B">Instr.</text>
+    <text x="569" y="38" text-anchor="middle" font-size="11.5" fill="#5C544B">Park</text>
 
-    <rect x="644" y="4" width="184" height="42" rx="3" fill="#FBF1EC" stroke="#BE5A3B" stroke-width="1.8" stroke-dasharray="5,3"/>
-    <text x="736" y="21" text-anchor="middle" font-size="10.5" fill="#9E3F22">Room（远端答案格）</text>
-    <text x="736" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9E3F22">C307 · 易低于阈值被删</text>
+    <rect x="640" y="4" width="188" height="42" rx="3" fill="#FBF1EC" stroke="#BE5A3B" stroke-width="1.8" stroke-dasharray="5,3"/>
+    <text x="734" y="21" text-anchor="middle" font-size="10.5" fill="#9E3F22">Room（互换到最右端）</text>
+    <text x="734" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9E3F22">C307 · 易低于阈值被删</text>
   </g>
 
   <!-- Bottom: Proposed fair test -->
-  <rect x="28" y="200" width="864" height="118" rx="6" fill="#F4EFE6" stroke="#245B6B" stroke-width="1.3"/>
-  <text x="44" y="224" font-size="12.5" font-weight="600" fill="#245B6B">同预算对照方案（每题保留的视觉 Token 总数与原版 QTP 严格相等）</text>
+  <rect x="28" y="228" width="864" height="120" rx="6" fill="#F4EFE6" stroke="#245B6B" stroke-width="1.3"/>
+  <text x="44" y="252" font-size="12.5" font-weight="600" fill="#245B6B">同预算对照方案（每题保留的视觉 Token 总数与原版 QTP 严格相等）</text>
 
-  <g transform="translate(44,240)">
-    <rect x="0" y="0" width="256" height="62" rx="5" fill="#FAF7F1" stroke="#C7BEB0"/>
-    <text x="128" y="22" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1A1714">1. 控制完全相同的输入与配额</text>
-    <text x="128" y="42" text-anchor="middle" font-size="11.5" fill="#5C544B">固定检索页、模型、分辨率与总名额 B</text>
+  <g transform="translate(44,268)">
+    <rect x="0" y="0" width="256" height="64" rx="5" fill="#FAF7F1" stroke="#C7BEB0"/>
+    <text x="128" y="22" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1A1714">1. 控制完全相同的文字与配额</text>
+    <text x="128" y="43" text-anchor="middle" font-size="11.5" fill="#5C544B">仅互换 Room 与 Cap. 列，锁死总名额 B</text>
 
-    <line x1="256" y1="31" x2="288" y2="31" stroke="#245B6B" stroke-width="1.5" marker-end="url(#arr6)"/>
+    <line x1="256" y1="32" x2="288" y2="32" stroke="#245B6B" stroke-width="1.5" marker-end="url(#arr6)"/>
 
-    <rect x="292" y="0" width="268" height="62" rx="5" fill="#EDF3F4" stroke="#245B6B"/>
+    <rect x="292" y="0" width="268" height="64" rx="5" fill="#EDF3F4" stroke="#245B6B"/>
     <text x="426" y="22" text-anchor="middle" font-size="12.5" font-weight="600" fill="#245B6B">2. 从原配额切出一小份保护同行</text>
-    <text x="426" y="42" text-anchor="middle" font-size="11.5" fill="#332E28">主配额按 QTP 选 + 小配额留给高分行远端</text>
+    <text x="426" y="43" text-anchor="middle" font-size="11.5" fill="#332E28">主配额按 QTP 选 + 小配额留给高分行远端</text>
 
-    <line x1="560" y1="31" x2="592" y2="31" stroke="#245B6B" stroke-width="1.5" marker-end="url(#arr6)"/>
+    <line x1="560" y1="32" x2="592" y2="32" stroke="#245B6B" stroke-width="1.5" marker-end="url(#arr6)"/>
 
-    <rect x="596" y="0" width="236" height="62" rx="5" fill="#FAF7F1" stroke="#BE5A3B"/>
+    <rect x="596" y="0" width="236" height="64" rx="5" fill="#FAF7F1" stroke="#BE5A3B"/>
     <text x="714" y="22" text-anchor="middle" font-size="12.5" font-weight="600" fill="#9E3F22">3. 三项硬指标共同验收</text>
-    <text x="714" y="42" text-anchor="middle" font-size="11.5" fill="#332E28">答案格覆盖率 · 最终 F1 · 含检测的完整延迟</text>
+    <text x="714" y="43" text-anchor="middle" font-size="11.5" fill="#332E28">答案格覆盖率 · 最终 F1 · 含检测的完整延迟</text>
   </g>
 </svg>

@@ -281,50 +281,61 @@
 
     const LAYOUTS = {
       narrow: {
-        cols: ['Day', 'Session', 'Room'],
+        ansCol: 2,
+        cols: ['Day', 'Session', 'Room', 'Bldg', 'Instr.', 'Cap.'],
         rows: [
           [
             { text: 'Monday', key: 'Monday' },
             { text: 'Robotics lab', key: 'Robotics' },
-            { text: 'B112', key: 'Neutral', isRoom: true }
+            { text: 'B112', key: 'Neutral', isRoom: true },
+            { text: 'East', key: 'Neutral' },
+            { text: 'Kim', key: 'Neutral' },
+            { text: '40', key: 'Neutral' }
           ],
           [
             { text: 'Friday', key: 'Friday' },
             { text: 'Computer vision', key: 'Vision' },
-            { text: 'A204', key: 'Neutral', isRoom: true }
+            { text: 'A204', key: 'Neutral', isRoom: true },
+            { text: 'North', key: 'Neutral' },
+            { text: 'Lee', key: 'Neutral' },
+            { text: '50', key: 'Neutral' }
           ],
           [
             { text: 'Friday', key: 'Friday' },
             { text: 'Robotics lab', key: 'Robotics' },
-            { text: 'C307', key: 'Neutral', isRoom: true }
+            { text: 'C307', key: 'Neutral', isRoom: true },
+            { text: 'West', key: 'Neutral' },
+            { text: 'Park', key: 'Neutral' },
+            { text: '30', key: 'Neutral' }
           ]
         ]
       },
       wide: {
-        cols: ['Day', 'Session', 'Building', 'Instructor', 'Capacity', 'Room'],
+        ansCol: 5,
+        cols: ['Day', 'Session', 'Cap.', 'Bldg', 'Instr.', 'Room'],
         rows: [
           [
             { text: 'Monday', key: 'Monday' },
             { text: 'Robotics lab', key: 'Robotics' },
-            { text: 'Eng-2', key: 'Neutral' },
-            { text: 'Prof. Li', key: 'Neutral' },
-            { text: '40 seats', key: 'Neutral' },
+            { text: '40', key: 'Neutral' },
+            { text: 'East', key: 'Neutral' },
+            { text: 'Kim', key: 'Neutral' },
             { text: 'B112', key: 'Neutral', isRoom: true }
           ],
           [
             { text: 'Friday', key: 'Friday' },
             { text: 'Computer vision', key: 'Vision' },
-            { text: 'CS-1', key: 'Neutral' },
-            { text: 'Prof. Wu', key: 'Neutral' },
-            { text: '60 seats', key: 'Neutral' },
+            { text: '50', key: 'Neutral' },
+            { text: 'North', key: 'Neutral' },
+            { text: 'Lee', key: 'Neutral' },
             { text: 'A204', key: 'Neutral', isRoom: true }
           ],
           [
             { text: 'Friday', key: 'Friday' },
             { text: 'Robotics lab', key: 'Robotics' },
-            { text: 'Eng-2', key: 'Neutral' },
-            { text: 'Prof. Li', key: 'Neutral' },
-            { text: '40 seats', key: 'Neutral' },
+            { text: '30', key: 'Neutral' },
+            { text: 'West', key: 'Neutral' },
+            { text: 'Park', key: 'Neutral' },
             { text: 'C307', key: 'Neutral', isRoom: true }
           ]
         ]
@@ -335,7 +346,7 @@
     let layoutKey = 'narrow';
     let stage = 'final'; /* btp | raw | smooth | final */
     let sigma = 1.60;
-    let tauQst = 0.30;
+    let tauQst = 0.25;
     let selR = 2;
     let selC = 2;
 
@@ -460,12 +471,16 @@
       /* 2. Bilinear interpolate 3 x nCols -> 6 x (2*nCols) finer QA grid */
       const alignedGrid = bilinearUpsample(rawGrid, nRows * 2, nCols * 2);
 
-      /* 3. Gaussian smooth on aligned grid + peak normalization to [0, 1] */
+      /* 3. Gaussian smooth on aligned grid + min-max normalization to [0, 1] (matches official compression.py) */
       const smoothedFine = gaussianSmooth(alignedGrid, sigma);
-      let maxV = 0;
-      smoothedFine.forEach(r => r.forEach(v => { if (v > maxV) maxV = v; }));
-      const denom = maxV > 1e-6 ? maxV : 1;
-      const normFine = smoothedFine.map(r => r.map(v => Math.max(0, v) / denom));
+      let minV = Infinity;
+      let maxV = -Infinity;
+      smoothedFine.forEach(r => r.forEach(v => {
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+      }));
+      const span = maxV - minV > 1e-6 ? maxV - minV : 1;
+      const normFine = smoothedFine.map(r => r.map(v => Math.max(0, (v - minV) / span)));
 
       /* Aggregate 2x2 QA fine cells back per table cell for clean interactive readout */
       const cellAligned = [];
@@ -494,7 +509,7 @@
 
       let keptCount = 0;
       const ansRow = q.answerRow;
-      const ansCol = nCols - 1;
+      const ansCol = lay.ansCol;
       const ansScore = cellSmoothed[ansRow][ansCol];
       const ansKept = ansScore >= tauQst;
 
@@ -557,14 +572,18 @@
         statusEl.innerHTML = '<strong>当前视图：原始余弦求和分数 S（式 5）。</strong>只有与问题词直接呼应的单元格得分高（0.96）；正确答案 <strong>' + q.answerText + '</strong> 从未出现在问题里，原始分数只有 <strong>0.00</strong>，若此时直接裁剪必然丢答案。';
       } else if (stage === 'smooth') {
         statusEl.className = 'lab-status';
+        const neighborTxt = lay.rows[ansRow][2].text;
         statusEl.innerHTML = '<strong>当前视图：双线性插值对齐 + 高斯平滑 S\'（式 6，σ=' + sigma.toFixed(2) + '）。</strong>正确答案 <strong>' + q.answerText + '</strong> 的平滑后得分变为 <strong>' + ansScore.toFixed(2) + '</strong>。' +
-          (layoutKey === 'wide' ? '由于中间隔着 Building、Instructor、Capacity 三列，局部高斯核的权重衰减到最右列时已微乎其微。' : '因为紧邻 Robotics lab，平滑把邻近线索的高分扩散到了答案格上。');
+          (layoutKey === 'wide'
+            ? '互换 Room 与 Cap. 后，局部高斯核扩散出的邻域落在了紧邻线索的 <strong>' + neighborTxt + '</strong>（Cap. 列）上，到最右列 Room 时权重已衰减殆尽。'
+            : '因为 Room 紧邻 Robotics lab，平滑把邻近线索的高分扩散到了答案格上，而右侧远端无关列（Bldg / Instr. / Cap.）自然落到低分。');
       } else {
         statusEl.className = 'lab-status ' + (ansKept ? 'is-keep' : 'is-drop');
-        statusEl.innerHTML = '<strong>阈值筛选结果（式 7，τ_qst=' + tauQst.toFixed(2) + '）：</strong>共保留 <strong>' + keptCount + ' / ' + (nRows * nCols) + '</strong> 个内容格。正确答案 <strong>' + q.answerText + '</strong> 得分 <strong>' + ansScore.toFixed(2) + '</strong>：' +
+        const neighborTxt = lay.rows[ansRow][2].text;
+        statusEl.innerHTML = '<strong>阈值筛选结果（式 7，τ_qst=' + tauQst.toFixed(2) + '）：</strong>共保留 <strong>' + keptCount + ' / ' + (nRows * nCols) + '</strong> 个内容格（删去 ' + (nRows * nCols - keptCount) + ' 格）。正确答案 <strong>' + q.answerText + '</strong> 得分 <strong>' + ansScore.toFixed(2) + '</strong>：' +
           (ansKept
-            ? '<strong>✓ 成功保留</strong>（邻域平滑让紧邻线索的答案格跨过了阈值）。'
-            : '<strong>✕ 证据丢失（已被删掉）</strong>！原因：' + (sigma < 0.05 ? '关闭了高斯平滑（σ=0），未出现在问题中的答案格得分为 0。' : (layoutKey === 'wide' ? '答案列移远后，中间隔着三列无关字段，超出了局部高斯平滑的有效半径。' : '当前平滑半径偏小或阈值 τ_qst 设得过高，邻域扩散分数未能跨过门槛。')));
+            ? '<strong>✓ 成功保留</strong>（邻域平滑让紧邻线索的答案格跨过了阈值，同时删去了右侧多列无关内容）。'
+            : '<strong>✕ 证据丢失（已被删掉）</strong>！原因：' + (sigma < 0.05 ? '关闭了高斯平滑（σ=0），未出现在问题中的答案格得分为 0。' : (layoutKey === 'wide' ? '仅把 Room 与 Cap. 互换后，高斯平滑光晕落到了旁边的 ' + neighborTxt + ' 上，最右列答案超出了局部半径。' : '当前平滑半径偏小或阈值 τ_qst 设得过高，邻域扩散分数未能跨过门槛。')));
       }
 
       /* Expandable step-by-step hand calculation for selected cell */
@@ -579,11 +598,11 @@
       const sVal = cellSmoothed[selR][selC];
       traceEl.innerHTML =
         '<strong>已选中位置：第 ' + (selR + 1) + ' 行 · ' + lay.cols[selC] + ' 列（内容：' + sc.text + '）</strong><br>' +
-        '① 文档位置向量（4 维单位教学向量）：<code>e_doc = [' + ev.join(', ') + ']</code>（长度 = 1.00）。<br>' +
-        '② 逐一与问题词元求余弦相似度并相加（式 5）：<br>&nbsp;&nbsp;&nbsp;&nbsp;' + terms.join('<br>&nbsp;&nbsp;&nbsp;&nbsp;') + '<br>&nbsp;&nbsp;&nbsp;&nbsp;求和得检索粗网格分数 <code>s_i = ' + rVal.toFixed(2) + '</code>。<br>' +
+        '① 文档位置向量（4 维单位教学向量）：<code>e<sup>doc</sup> = [' + ev.join(', ') + ']</code>（长度 = 1.00）。<br>' +
+        '② 逐一与问题词元求余弦相似度并相加（式 5）：<br>&nbsp;&nbsp;&nbsp;&nbsp;' + terms.join('<br>&nbsp;&nbsp;&nbsp;&nbsp;') + '<br>&nbsp;&nbsp;&nbsp;&nbsp;求和得检索粗网格分数 <code>s<sub>i</sub> = ' + rVal.toFixed(2) + '</code>。<br>' +
         '③ 双线性插值对齐到细网格（3×' + nCols + ' → 6×' + (nCols * 2) + '）：该格 2×2 细网格平均得分为 <code>' + aVal.toFixed(2) + '</code>。<br>' +
-        '④ 二维高斯平滑（σ=' + sigma.toFixed(2) + '）并按峰值归一化到 [0, 1]（÷ 峰值 ' + denom.toFixed(2) + '）：得 <code>S\'_i = ' + sVal.toFixed(2) + '</code>。<br>' +
-        '⑤ 阈值判据（式 7，τ_qst=' + tauQst.toFixed(2) + '）：<code>' + sVal.toFixed(2) + (sVal >= tauQst ? ' ≥ ' : ' < ') + tauQst.toFixed(2) + '</code> → <strong>' + (sVal >= tauQst ? '保留' : '删除') + '</strong>。';
+        '④ 二维高斯平滑（σ=' + sigma.toFixed(2) + '）并按最小-最大归一化到 [0, 1]（最小 ' + minV.toFixed(2) + '、最大 ' + maxV.toFixed(2) + '）：得 <code>S\'<sub>i</sub> = ' + sVal.toFixed(2) + '</code>。<br>' +
+        '⑤ 阈值判据（式 7，τ<sub>qst</sub>=' + tauQst.toFixed(2) + '）：<code>' + sVal.toFixed(2) + (sVal >= tauQst ? ' ≥ ' : ' < ') + tauQst.toFixed(2) + '</code> → <strong>' + (sVal >= tauQst ? '保留' : '删除') + '</strong>。';
 
       /* Update button aria-pressed states */
       root.querySelectorAll('[data-qtp-q]').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-qtp-q') === qKey)));
@@ -594,13 +613,13 @@
     root.querySelectorAll('[data-qtp-q]').forEach(b => b.addEventListener('click', () => {
       qKey = b.getAttribute('data-qtp-q');
       selR = QUESTIONS[qKey].answerRow;
-      selC = LAYOUTS[layoutKey].cols.length - 1;
+      selC = LAYOUTS[layoutKey].ansCol;
       render();
     }));
     root.querySelectorAll('[data-qtp-layout]').forEach(b => b.addEventListener('click', () => {
       layoutKey = b.getAttribute('data-qtp-layout');
       selR = QUESTIONS[qKey].answerRow;
-      selC = LAYOUTS[layoutKey].cols.length - 1;
+      selC = LAYOUTS[layoutKey].ansCol;
       render();
     }));
     root.querySelectorAll('[data-qtp-stage]').forEach(b => b.addEventListener('click', () => {
@@ -613,8 +632,8 @@
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
         qKey = 'friday'; layoutKey = 'narrow'; stage = 'final';
-        sigma = 1.60; tauQst = 0.30; selR = 2; selC = 2;
-        sigmaSlider.value = '1.60'; tauSlider.value = '0.30';
+        sigma = 1.60; tauQst = 0.25; selR = 2; selC = LAYOUTS.narrow.ansCol;
+        sigmaSlider.value = '1.60'; tauSlider.value = '0.25';
         render();
       });
     }
@@ -622,7 +641,7 @@
   }
 
   /* =========================================================================
-   * 3. 第 4 章交互实验室 3：CTP 逐层演示（41 / 58 / 72，先定时机、再挑位置）
+   * 3. 第 4 章交互实验室 3：CTP 逐层演示（29 / 38 / 52，对齐四页阈值 45）
    * ========================================================================= */
   function initCtpLab() {
     const root = document.getElementById('lab-ctp');
@@ -632,7 +651,7 @@
       {
         idx: 0,
         name: '第一个示意位置（层 ℓ−1）',
-        norm: 41,
+        norm: 29,
         note: '刚聚合出部分关键词线索，尚未连到最右侧教室号。',
         att: [
           { name: 'Friday（线索）', score: 0.23, isAns: false },
@@ -646,7 +665,7 @@
       {
         idx: 1,
         name: '第二个示意位置（层 ℓ）',
-        norm: 58,
+        norm: 38,
         note: '开始把 Friday 和 Robotics lab 绑定到同一行，答案注意力上升中。',
         att: [
           { name: 'Friday（线索）', score: 0.25, isAns: false },
@@ -660,7 +679,7 @@
       {
         idx: 2,
         name: '第三个示意位置（层 ℓ+1）',
-        norm: 72,
+        norm: 52,
         note: '行内交叉定位已较充分，末位 Token 清晰聚焦到 C307 与核心线索。',
         att: [
           { name: 'Friday（线索）', score: 0.24, isAns: false },
@@ -673,7 +692,7 @@
       }
     ];
 
-    let tauComp = 65;
+    let tauComp = 45;
     let tauAtt = 0.14;
 
     const compSlider = root.querySelector('#ctp-tau-comp');
@@ -715,16 +734,16 @@
 
       if (triggeredIdx === -1) {
         step1Status.className = 'lab-status is-warn';
-        step1Status.innerHTML = '<strong>第一步结果：在所示层中尚未触发。</strong>三个示意位置的向量长度（41、58、72）均小于当前理解阈值 <code>τ_comp = ' + tauComp + '</code>。公式 (8) 只定义了首次达阈值的层；当该集合为空时，单凭式 (8) 本身无法推知所有实现细节（下方不对原实现做无依据臆断）。';
+        step1Status.innerHTML = '<strong>第一步结果：在所示层中尚未触发。</strong>三个示意位置的向量长度（29、38、52）均小于当前理解阈值 <code>τ<sub>comp</sub> = ' + tauComp + '</code>。公式 (8) 只定义了首次达阈值的层；已核验官方代码 <code>compression.py</code>，当整条前向中无层达到阈值时会直接返回 <code>None</code>，跳过解码器剪枝并保留全部视觉 Token 走完剩余层。';
         tokensSlot.innerHTML = '<div style="padding:12px;background:var(--bg);border:1px dashed var(--line-strong);border-radius:6px;font-family:var(--font-ui);font-size:13.5px;color:var(--ink-muted)">因第一步在所示层中尚未触发，第二步注意力裁剪暂不执行；当前进入该段的 6 个示意视觉 Token 全部保持原样。</div>';
         step2Status.className = 'lab-status';
-        step2Status.textContent = '提示：拖动 τ_att 不会改变第一步的触发判断；先把 τ_comp 调回 72 以下（如 65 或 58），即可观察第二步如何筛 Token。';
+        step2Status.textContent = '提示：拖动 τ_att 不会改变第一步的触发判断；先把 τ_comp 调回 52 以下（如四页主实验的 45 或 38），即可观察第二步如何筛 Token。';
         return;
       }
 
       const layer = LAYERS[triggeredIdx];
       step1Status.className = 'lab-status is-keep';
-      step1Status.innerHTML = '<strong>第一步结果：在' + layer.name + '触发（c = ' + layer.norm + ' ≥ ' + tauComp + '）。</strong>' + layer.note + ' <em>提示：调整下面的注意力阈值 τ_att 只会改变留下的 Token，不会改变这里已选定的触发层。</em>';
+      step1Status.innerHTML = '<strong>第一步结果：在' + layer.name + '触发（c = ' + layer.norm + ' ≥ ' + tauComp + '）。</strong>' + layer.note + ' <em>提示：调整下面的注意力阈值 τ<sub>att</sub> 只会改变留下的 Token，不会改变这里已选定的触发层。</em>';
 
       let kept = 0;
       let ansKept = false;
@@ -744,7 +763,7 @@
       }).join('');
 
       step2Status.className = 'lab-status ' + (ansKept ? 'is-keep' : 'is-drop');
-      step2Status.innerHTML = '<strong>第二步结果（已选层：' + layer.name + '，τ_att = ' + tauAtt.toFixed(2) + '）：</strong>保留 <strong>' + kept + ' / ' + layer.att.length + '</strong> 个视觉 Token（文本问题 Token 始终保留）。答案 C307 当前' +
+      step2Status.innerHTML = '<strong>第二步结果（已选层：' + layer.name + '，τ<sub>att</sub> = ' + tauAtt.toFixed(2) + '）：</strong>保留 <strong>' + kept + ' / ' + layer.att.length + '</strong> 个视觉 Token（文本问题 Token 始终保留）。答案 C307 当前' +
         (ansKept ? '<strong>已被保留</strong>。' : '<strong>被剪除</strong>——说明触发过早或注意力门槛过高会误伤关键证据。');
     }
 
@@ -754,10 +773,10 @@
     root.querySelectorAll('[data-ctp-preset]').forEach(btn => {
       btn.addEventListener('click', () => {
         const p = btn.getAttribute('data-ctp-preset');
-        if (p === '65') { tauComp = 65; }
-        else if (p === '58') { tauComp = 58; }
-        else if (p === '80') { tauComp = 80; }
-        else { tauComp = 65; tauAtt = 0.14; attSlider.value = '0.14'; }
+        if (p === '45') { tauComp = 45; }
+        else if (p === '38') { tauComp = 38; }
+        else if (p === '65') { tauComp = 65; }
+        else { tauComp = 45; tauAtt = 0.14; attSlider.value = '0.14'; }
         compSlider.value = String(tauComp);
         render();
       });

@@ -69,6 +69,13 @@
 
   <main class="main-wrap" id="main-content" tabindex="-1">
     <article class="prose-col">
+      <div class="return-banner" id="return-reading-banner" hidden>
+        <span>你刚才通过总图定位跳转到了本页，查看后可以一键回到原处继续读。</span>
+        <div>
+          <a href="#" class="btn-primary" style="margin-right:8px">回到刚才阅读处</a>
+          <button type="button" class="btn-quiet">关闭提示</button>
+        </div>
+      </div>
       <p class="chapter-kicker">第 3 章 · 问答视觉编码器之前的两道筛选</p>
       <h1>进入问答视觉编码器之前，怎么挑区域？</h1>
       <div class="bridge-note"><strong>承接第 2 章：</strong>我们刚刚从 Fig. 7 看到，DocPrune 之所以能把视觉编码器的计算量砍掉 72.4%，靠的是在视觉编码器之前串联了 <strong>BTP</strong> 和 <strong>QTP</strong>。本章我们拆开这两道筛子：不靠文字识别，怎么分清空白和笔画？不重跑大模型，又怎么知道哪行课表跟问题有关？</div>
@@ -157,9 +164,9 @@
 
       <section id="qtp" tabindex="-1">
         <h2>2. QTP：空白删完后，为什么周一那行还在？怎么在编码前用上问题信息？</h2>
-        <p>做完 BTP 之后，课表四周的页边空白确实没了，可第一行 <code>Monday / Robotics lab / B112</code> 印得清清楚楚，所以被原封不动地留了下来。对“周五的实验课在哪间教室”这个问题来说，周一这行和周二的计算机视觉课都是多余负担。</p>
+        <p>做完 BTP 之后，课表四周的页边空白确实没了，可第一行 <code>Monday / Robotics lab / B112</code> 印得清清楚楚，所以被原封不动地留了下来。对“周五的实验课在哪间教室”这个问题来说，周一这行和周五的计算机视觉课都是多余负担。</p>
         <p>可这里藏着一个看似矛盾的难题：<strong>想在问答视觉编码器读图之前就挑出跟问题相关的区域，如果不先看图，模型怎么知道哪行跟问题有关？</strong>如果为此再专门请一个视觉大模型把整页读一遍，省下来的算力岂不又花回去了？</p>
-        <p>答案就藏在 Fig. 7 中间跨过来的那根连线上：<strong>阶段一检索器（ColPali）在帮你挑出前 K 页时，早就把每一页文档的局部向量 <em>E</em><sub>doc</sub> 和问题的词元向量 <em>E</em><sub>qst</sub> 算好了。</strong>QTP 直接把这批现成特征拿来复用，省掉重算：</p>
+        <p>答案就藏在 Fig. 7 中间跨过来的那根连线上：<strong>阶段一检索器（ColPali）在帮你挑出前 K 页时，早就把每一页文档的局部向量 <em>E</em><sup>doc</sup> 和问题的词元向量 <em>E</em><sup>qst</sup> 算好了。</strong>QTP 直接把这批现成特征拿来复用，省掉重算：</p>
 
         <div class="formula-box">
           <div class="formula-eq">
@@ -216,11 +223,11 @@
         <p style="font-size:15px;margin-bottom:8px" data-qtp-question></p>
         <p style="font-family:var(--font-ui);font-size:13px;color:var(--keep);margin:0 0 12px" data-qtp-btp-note></p>
 
-        <div class="lab-controls" role="group" aria-label="切换问题与表格宽度">
+        <div class="lab-controls" role="group" aria-label="切换问题与列位置布局">
           <button type="button" class="seg-btn" data-qtp-q="friday" aria-pressed="true">问题 A：周五实验课（答案 C307）</button>
           <button type="button" class="seg-btn" data-qtp-q="monday" aria-pressed="false">问题 B：周一实验课（答案 B112）</button>
-          <button type="button" class="seg-btn accent-btn" data-qtp-layout="narrow" aria-pressed="true">标准 3 列课表</button>
-          <button type="button" class="seg-btn accent-btn" data-qtp-layout="wide" aria-pressed="false">答案列移远（6 列宽表）</button>
+          <button type="button" class="seg-btn accent-btn" data-qtp-layout="narrow" aria-pressed="true">同 6 列 · 紧邻布局（Room 第 3 列）</button>
+          <button type="button" class="seg-btn accent-btn" data-qtp-layout="wide" aria-pressed="false">同 6 列 · 互换 Room 与 Cap.（第 6 列）</button>
           <button type="button" class="seg-btn" data-qtp-reset>重置</button>
         </div>
 
@@ -237,8 +244,8 @@
             <input id="qtp-sigma" type="range" min="0.00" max="2.80" step="0.05" value="1.60">
           </div>
           <div class="slider-field">
-            <div class="slider-top"><label for="qtp-tau">相关性阈值 τ<sub>qst</sub>（保留 S' ≥ τ<sub>qst</sub>）</label><strong data-qtp-tau-val>0.30</strong></div>
-            <input id="qtp-tau" type="range" min="0.10" max="0.75" step="0.01" value="0.30">
+            <div class="slider-top"><label for="qtp-tau">相关性阈值 τ<sub>qst</sub>（保留 S' ≥ τ<sub>qst</sub>）</label><strong data-qtp-tau-val>0.25</strong></div>
+            <input id="qtp-tau" type="range" min="0.10" max="0.75" step="0.01" value="0.25">
           </div>
         </div>
 
@@ -248,7 +255,7 @@
         <details class="fold" open style="margin-top:14px">
           <summary>展开当前选中格的完整手算过程（点击热图中任意单元格可切换）</summary>
           <div class="fold-body">
-            <p style="font-size:13.5px;color:var(--ink-muted);margin-bottom:8px">教学向量约定：每个位置和词元均为 4 维单位向量（四个坐标轴示意对应 <code>[周一, 周五, 实验课, 非问题词/中性]</code>），真实模型则是高维学得嵌入，且各维不对应人工标签。这里展示的求和、双线性插值（3×C → 6×2C）、反射边界二维高斯卷积与归一化均为浏览器实时精确计算。</p>
+            <p style="font-size:13.5px;color:var(--ink-muted);margin-bottom:8px">教学向量约定：两套 6 列课表包含完全相同的文字内容，仅互换 <code>Room</code> 与 <code>Cap.</code> 列位置来严格隔离水平距离。每个位置和词元均为 4 维单位向量（四个坐标轴示意对应 <code>[周一, 周五, 实验课, 非问题词/中性]</code>），真实模型则是高维学得嵌入。下方求和、双线性插值（3×6 → 6×12）、反射边界二维高斯卷积与最小-最大归一化（对齐官方 <code>compression.py</code>）均为浏览器实时精确计算。</p>
             <div class="math-trace" data-qtp-trace aria-live="polite"></div>
           </div>
         </details>

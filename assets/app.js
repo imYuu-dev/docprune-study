@@ -85,48 +85,89 @@
   /* Collapsible sidebar (desktop collapse + mobile drawer) */
   function initSidebar() {
     const shell = document.getElementById('page-shell');
+    const sidebar = document.getElementById('sidebar');
+    const mainWrap = document.getElementById('main-content');
     const toggleBtn = document.getElementById('sidebar-toggle');
     const closeBtn = document.getElementById('sidebar-close');
     const backdrop = document.getElementById('drawer-backdrop');
     if (!shell || !toggleBtn) return;
 
-    const isMobile = () => window.matchMedia('(max-width: 960px)').matches;
+    const mobileQuery = window.matchMedia('(max-width: 960px)');
+    const isMobile = () => mobileQuery.matches;
+
+    function syncResponsiveRole() {
+      if (!sidebar) return;
+      if (isMobile()) {
+        sidebar.setAttribute('role', 'dialog');
+        const isOpen = shell.classList.contains('drawer-open');
+        toggleBtn.setAttribute('aria-expanded', String(isOpen));
+      } else {
+        sidebar.removeAttribute('role');
+        sidebar.removeAttribute('aria-modal');
+        if (mainWrap) mainWrap.inert = false;
+        shell.classList.remove('drawer-open');
+        if (backdrop) backdrop.hidden = true;
+        const collapsed = shell.classList.contains('sidebar-collapsed');
+        toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      }
+    }
 
     if (!isMobile()) {
       try {
         if (localStorage.getItem(SIDEBAR_KEY) === 'collapsed') {
           shell.classList.add('sidebar-collapsed');
-          toggleBtn.setAttribute('aria-expanded', 'false');
         }
       } catch (_) {}
     }
+    syncResponsiveRole();
 
-    function setMobileOpen(open) {
+    function setDesktopCollapsed(collapsed) {
+      shell.classList.toggle('sidebar-collapsed', collapsed);
+      toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      try {
+        localStorage.setItem(SIDEBAR_KEY, collapsed ? 'collapsed' : 'open');
+      } catch (_) {}
+      if (collapsed) toggleBtn.focus();
+    }
+
+    function setMobileOpen(open, restoreFocus) {
       shell.classList.toggle('drawer-open', open);
       toggleBtn.setAttribute('aria-expanded', String(open));
       if (backdrop) backdrop.hidden = !open;
+      if (sidebar) {
+        if (open) sidebar.setAttribute('aria-modal', 'true');
+        else sidebar.removeAttribute('aria-modal');
+      }
+      if (mainWrap) mainWrap.inert = open;
+      if (open && closeBtn) closeBtn.focus({ preventScroll: true });
+      else if (!open && restoreFocus) toggleBtn.focus();
     }
 
     toggleBtn.addEventListener('click', () => {
       if (isMobile()) {
-        setMobileOpen(!shell.classList.contains('drawer-open'));
+        const opening = !shell.classList.contains('drawer-open');
+        setMobileOpen(opening, !opening);
       } else {
-        const collapsed = shell.classList.toggle('sidebar-collapsed');
-        toggleBtn.setAttribute('aria-expanded', String(!collapsed));
-        try {
-          localStorage.setItem(SIDEBAR_KEY, collapsed ? 'collapsed' : 'open');
-        } catch (_) {}
+        setDesktopCollapsed(!shell.classList.contains('sidebar-collapsed'));
       }
     });
 
-    if (closeBtn) closeBtn.addEventListener('click', () => setMobileOpen(false));
-    if (backdrop) backdrop.addEventListener('click', () => setMobileOpen(false));
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        if (isMobile()) setMobileOpen(false, true);
+        else setDesktopCollapsed(true);
+      });
+    }
+    if (backdrop) backdrop.addEventListener('click', () => setMobileOpen(false, true));
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && shell.classList.contains('drawer-open')) setMobileOpen(false);
+      if (e.key === 'Escape' && shell.classList.contains('drawer-open')) setMobileOpen(false, true);
     });
+    if (typeof mobileQuery.addEventListener === 'function') {
+      mobileQuery.addEventListener('change', syncResponsiveRole);
+    }
     shell.querySelectorAll('.sidebar a').forEach(a => {
       a.addEventListener('click', () => {
-        if (isMobile()) setMobileOpen(false);
+        if (isMobile()) setMobileOpen(false, false);
       });
     });
   }
@@ -226,7 +267,7 @@
     });
   }
 
-  /* Return-to-previous-spot banner when jumping from a chapter to Home Fig. 7 */
+  /* Return-to-previous-spot banner when jumping across pages via Fig. 7 modal */
   function initReturnBanner() {
     const slot = document.getElementById('return-reading-banner');
     if (!slot) return;
@@ -234,13 +275,19 @@
       const raw = sessionStorage.getItem(RETURN_KEY);
       if (!raw) return;
       const info = JSON.parse(raw);
-      if (!info || !info.href || info.href === window.location.href) return;
+      if (!info || !info.href) return;
+      const here = window.location.href.split('#')[0];
+      const prev = String(info.href).split('#')[0];
+      if (prev === here) return;
       slot.hidden = false;
       const link = slot.querySelector('a');
       const dismiss = slot.querySelector('button');
       if (link) {
         link.href = info.href;
         link.textContent = '回到刚才阅读处（' + (info.title || '上一页') + '）';
+        link.addEventListener('click', () => {
+          try { sessionStorage.removeItem(RETURN_KEY); } catch (_) {}
+        });
       }
       if (dismiss) {
         dismiss.addEventListener('click', () => {

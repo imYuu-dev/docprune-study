@@ -70,6 +70,13 @@
 
   <main class="main-wrap" id="main-content" tabindex="-1">
     <article class="prose-col">
+      <div class="return-banner" id="return-reading-banner" hidden>
+        <span>你刚才通过总图定位跳转到了本页，查看后可以一键回到原处继续读。</span>
+        <div>
+          <a href="#" class="btn-primary" style="margin-right:8px">回到刚才阅读处</a>
+          <button type="button" class="btn-quiet">关闭提示</button>
+        </div>
+      </div>
       <p class="chapter-kicker">第 4 章 · 语言解码器内的自适应剪枝（CTP）</p>
       <h1>模型读到哪一层，才适合继续剪？</h1>
       <div class="bridge-note"><strong>承接第 3 章：</strong>现在视觉编码器已经把 BTP 和 QTP 留下的视觉区域变成了视觉 Token，并和问题文字一起送进了语言解码器。最自然的想法是“趁早剪、第一层就剪掉大部分”。为什么这么做反而会答错？模型又怎么为每道题自己挑对剪枝层？</div>
@@ -148,30 +155,30 @@
             <span style="color:var(--ink-muted)">点击图片可放大查看</span>
           </div>
           <div class="figure-frame">
-            <img src="../assets/diagrams/d4-ctp-two-step.svg" alt="CTP 两步解耦原理图：上排三层按 L2 范数 41、58、72 与阈值 65 选出触发层，下排在该层按末位注意力筛选视觉 Token" data-zoom>
+            <img src="../assets/diagrams/d4-ctp-two-step.svg" alt="CTP 两步解耦原理图：上排三层按 L2 范数 29、38、52 与四页主实验阈值 45 选出触发层，下排在该层按末位注意力筛选视觉 Token" data-zoom>
           </div>
-          <figcaption><strong>一句话记住 CTP：</strong>上面用向量长度<strong>定时机（选层）</strong>，下面用末位注意力<strong>挑位置（选视觉 Token）</strong>。下面亲手调两个独立滑块验证它们的解耦关系。</figcaption>
+          <figcaption><strong>一句话记住 CTP：</strong>上面用向量长度<strong>定时机（选层）</strong>，下面用末位注意力<strong>挑位置（选视觉 Token）</strong>。这里采用论文四页主实验阈值 <code>τ_comp = 45</code>（单页为 65、两页为 60）；下面亲手调两个独立滑块验证它们的解耦关系。</figcaption>
         </figure>
       </section>
 
       <section class="lab-box wide-block" id="lab-ctp" aria-labelledby="lab-ctp-title">
         <div class="lab-header">
           <h3 id="lab-ctp-title">交互实验室 3：CTP 逐层触发演示（先选层，再选视觉 Token）</h3>
-          <span class="source-tag sim">教学模拟读数 · 41 / 58 / 72（非真实模型第 1–3 层）</span>
+          <span class="source-tag sim">教学模拟读数 · 29 / 38 / 52（对齐四页阈值 45，非真实第 1–3 层）</span>
         </div>
-        <p style="font-size:15px;margin-bottom:10px">下方展示解码器中<strong>连续三个示意位置</strong>（层 ℓ−1、ℓ、ℓ+1）的末位向量长度教学读数：<strong>41、58、72</strong>。特别注意：<strong>72 是向量长度（L2 范数），绝不是“72% 的答对置信度”</strong>。试试切换不同理解阈值 <code>τ_comp</code>，再单独拖动注意力阈值 <code>τ_att</code>，确认改变 <code>τ_att</code> 不会影响第一步选中的层。</p>
+        <p style="font-size:15px;margin-bottom:10px">下方展示解码器中<strong>连续三个示意位置</strong>（层 ℓ−1、ℓ、ℓ+1）的末位向量长度教学读数：<strong>29、38、52</strong>，默认对齐主实验四页理解阈值 <strong>τ<sub>comp</sub> = 45</strong>（补充材料 Table B：1 页用 65、2 页用 60、4 页用 45）。特别注意：<strong>52 是向量长度（L2 范数），绝不是“52% 的答对置信度”</strong>。试试切换不同理解阈值 <code>τ_comp</code>，再单独拖动注意力阈值 <code>τ_att</code>，确认改变 <code>τ_att</code> 不会影响第一步选中的层。</p>
 
         <div class="lab-controls" role="group" aria-label="CTP 预设场景">
-          <button type="button" class="seg-btn" data-ctp-preset="65">τ_comp = 65（第 3 位置触发）</button>
-          <button type="button" class="seg-btn" data-ctp-preset="58">τ_comp = 58（第 2 位置触发）</button>
-          <button type="button" class="seg-btn accent-btn" data-ctp-preset="80">τ_comp = 80（未触发边界）</button>
+          <button type="button" class="seg-btn" data-ctp-preset="45">τ_comp = 45（四页主实验，第 3 位置触发）</button>
+          <button type="button" class="seg-btn" data-ctp-preset="38">τ_comp = 38（偏低阈值，第 2 位置过早触发）</button>
+          <button type="button" class="seg-btn accent-btn" data-ctp-preset="65">τ_comp = 65（单页设定 / 未触发边界）</button>
           <button type="button" class="seg-btn" data-ctp-preset="reset">重置</button>
         </div>
 
         <div class="slider-grid">
           <div class="slider-field">
-            <div class="slider-top"><label for="ctp-tau-comp">第一步 · 理解阈值 τ<sub>comp</sub>（决定触发层 ℓ*）</label><strong data-ctp-comp-val>65</strong></div>
-            <input id="ctp-tau-comp" type="range" min="35" max="85" step="1" value="65">
+            <div class="slider-top"><label for="ctp-tau-comp">第一步 · 理解阈值 τ<sub>comp</sub>（决定触发层 ℓ*）</label><strong data-ctp-comp-val>45</strong></div>
+            <input id="ctp-tau-comp" type="range" min="20" max="75" step="1" value="45">
           </div>
           <div class="slider-field">
             <div class="slider-top"><label for="ctp-tau-att">第二步 · 注意力阈值 τ<sub>att</sub>（只决定已选层里留哪些视觉 Token）</label><strong data-ctp-att-val>0.14</strong></div>
@@ -213,7 +220,7 @@
         <div class="callout warn">
           <p class="callout-title">读 Fig. 10 必记的两条严谨提醒</p>
           <p><strong>第一，最终只剩 7%，绝不等于整套系统省掉了 93% 的总计算量！</strong> 因为在 CTP 触发之前，前面的视觉编码器和前十几层解码器处理的 Token 数量都远大于 168 个。系统到底省了多少计算、实际跑快了几倍，必须看第 5 章的实测表格。</p>
-          <p><strong>第二，原文勘误记录（请诚实区分）：</strong>论文 Fig. 10(c) 图片下方标注为 <code>406, 16%</code>，但同页 §4.4 正文段落写成 <code>460</code>（补充材料 Fig. C 的 Q1 也标 <code>406</code>，末步因设置略有差异为 197）。两处两端数字 <strong>2,508 → 168</strong> 在主文图与文字中完全一致，因此主线讲述以两端一致数字为准，并如实注明中间值在原论文中存在排版差异。</p>
+          <p><strong>第二，原文勘误记录（请诚实区分）：</strong>论文 Fig. 10(c) 图片下方标注为 <code>406, 16%</code>，但同页 §4.4 正文段落写成 <code>460</code>（补充材料 Fig. C 的 Q1 同样标为 <code>406</code>，末步标为 <code>197</code>，原文未说明与主文 168 的差异原因）。主文图与文字的两端数字 <strong>2,508 → 168</strong> 完全一致，因此主线讲述以两端一致数字为准，并如实注明中间值存在排版差异。</p>
         </div>
 
         <details class="fold">
@@ -235,18 +242,18 @@
       <section id="ch4-quiz" class="quiz-box" data-quiz data-answer="a" tabindex="-1">
         <form>
           <fieldset>
-            <legend>第 4 章自测：在上面的 CTP 示意读数（41、58、72）中，假设当前设置 τ_comp = 65、τ_att = 0.14。如果现在把 τ_att 从 0.14 调高到 0.25，而 τ_comp 保持 65 不变，会发生什么？</legend>
+            <legend>第 4 章自测：在上面的 CTP 示意读数（29、38、52）中，假设当前设置四页主实验阈值 τ_comp = 45、τ_att = 0.14。如果现在把 τ_att 从 0.14 调高到 0.25，而 τ_comp 保持 45 不变，会发生什么？</legend>
             <label class="quiz-opt">
-              <input type="radio" name="ch4q" value="a" data-explain="正确！触发层 ℓ* 完全由第一步的末位 L2 范数和 τ_comp 决定（式 8），所以仍在第三个示意位置（c=72）触发；提高 τ_att 只会在第二步（式 9）里筛掉更多注意力低于 0.25 的视觉 Token。">
-              <span>A. 触发剪枝的层不变（仍在第三个示意位置 72 触发），但该层留下的视觉 Token 数量会变少。</span>
+              <input type="radio" name="ch4q" value="a" data-explain="正确！触发层 ℓ* 完全由第一步的末位 L2 范数和 τ_comp 决定（式 8），所以仍在第三个示意位置（c=52）触发；提高 τ_att 只会在第二步（式 9）里筛掉更多注意力低于 0.25 的视觉 Token。">
+              <span>A. 触发剪枝的层不变（仍在第三个示意位置 52 触发），但该层留下的视觉 Token 数量会变少。</span>
             </label>
             <label class="quiz-opt">
               <input type="radio" name="ch4q" value="b" data-explain="不对。τ_att 不参与第一步选层判断，它只决定选定层里哪些视觉 Token 被保留。">
               <span>B. 因为注意力门槛变严了，模型会推迟触发，变成“在所示层中尚未触发”。</span>
             </label>
             <label class="quiz-opt">
-              <input type="radio" name="ch4q" value="c" data-explain="不对。72 是隐藏向量的 L2 范数（长度），不是 72% 概率；而且第二步只裁剪低于阈值的视觉 Token，文本问题 Token 始终保留。">
-              <span>C. 模型的答对把握会从 72% 下降到 25%，同时连问题里的英文单词也会一起被删掉。</span>
+              <input type="radio" name="ch4q" value="c" data-explain="不对。52 是隐藏向量的 L2 范数（长度），不是 52% 概率；而且第二步只裁剪低于阈值的视觉 Token，文本问题 Token 始终保留。">
+              <span>C. 模型的答对把握会从 52% 下降到 25%，同时连问题里的英文单词也会一起被删掉。</span>
             </label>
           </fieldset>
           <div class="lab-controls">

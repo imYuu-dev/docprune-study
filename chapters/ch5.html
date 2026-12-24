@@ -69,6 +69,13 @@
 
   <main class="main-wrap" id="main-content" tabindex="-1">
     <article class="prose-col">
+      <div class="return-banner" id="return-reading-banner" hidden>
+        <span>你刚才通过总图定位跳转到了本页，查看后可以一键回到原处继续读。</span>
+        <div>
+          <a href="#" class="btn-primary" style="margin-right:8px">回到刚才阅读处</a>
+          <button type="button" class="btn-quiet">关闭提示</button>
+        </div>
+      </div>
       <p class="chapter-kicker">第 5 章 · 实验证据、消融分析与反例辨析</p>
       <h1>少算、跑得快、答得准，能否同时成立？</h1>
       <div class="bridge-note"><strong>承接第 4 章：</strong>前面我们看到单个样例能把 2,508 个视觉 Token 压到 168 个，也明白了单看末步剩余 7% 推不出整机速度。本章按问题一组一组读实验表，每次先指明表头、单位和该比哪两行，再看它证明了什么、又没有证明什么。</div>
@@ -290,8 +297,8 @@
         <h2>5. 别只看亮点：哪些情形下 DocPrune 没有提升？不用训练等于不用调参吗？</h2>
         <p>把总分拆到子任务和其他基准上，能更清醒地看到方法的真实边界：</p>
         <ul>
-          <li><strong>子任务差距（Table 2，4 页）</strong>：在只需要一处证据的<strong>单跳问题（Single-hop）</strong>上，DocPrune 把 F1 从 <code>43.9</code> 提到了 <code>45.6</code>（+1.7）；但在需要串联多处线索的<strong>多跳问题（Multi-hop）</strong>上，F1 从 <code>24.9</code> 变为 <code>24.8</code>，基本没有提升。</li>
-          <li><strong>跨框架未提升反例（Table 4，VDocRAG）</strong>：在 VDocRAG 上，DocPrune 平均带来约 2.4 倍提速，但在 <strong>DUDE</strong> 基准上，Single 池得分从 <code>48.5</code> 降到 <code>47.2</code>（−1.3），All 多域池从 <code>44.0</code> 变为 <code>43.8</code>（−0.2）；<strong>InfoVQA</strong> Single 池也从 <code>56.2</code> 降到 <code>55.1</code>（−1.1）（注意不同基准有各自官方评分，不能笼统全写成 F1）。这提醒我们：<strong>整体提升 ≠ 每个子任务和每个样本都提升</strong>。</li>
+          <li><strong>子任务差距（Table 2，4 页）</strong>：在只需要一处证据的<strong>单跳问题（Single-hop）</strong>上，DocPrune 把 F1 从 <code>43.9</code> 提到了 <code>45.6</code>（+1.7）；但在需要串联多处线索的<strong>多跳问题（Multi-hop）</strong>上，F1 从 <code>24.9</code> 变为 <code>24.8</code>，基本没有提升（同一张表中，按证据类型拆分的 <strong>Image 模态</strong>也从 <code>33.7</code> 微降到 <code>33.5</code>，降 0.2 分）。</li>
+          <li><strong>跨框架未提升反例（Table 4，VDocRAG）</strong>：在 VDocRAG 上，DocPrune 在四个数据集上的<strong>解码器吞吐平均提升约 2.4 倍</strong>（视觉编码器吞吐提升为 <code>1.3×–1.7×</code>），但在 <strong>DUDE</strong> 基准上，Single 池得分从 <code>48.5</code> 降到 <code>47.2</code>（−1.3），All 多域池从 <code>44.0</code> 变为 <code>43.8</code>（−0.2）；<strong>InfoVQA</strong> Single 池也从 <code>56.2</code> 降到 <code>55.1</code>（−1.1）（注意不同基准有各自官方评分，不能笼统全写成 F1）。这提醒我们：<strong>整体提升 ≠ 每个子任务和每个样本都提升</strong>。</li>
           <li><strong>无需训练（training-free）不等于无需调参（parameter-free）</strong>：补充材料 Table B 清楚显示，输入页数从 1 页变到 4 页时，作者调整了多组阈值：</li>
         </ul>
 
@@ -336,7 +343,7 @@
             </tbody>
           </table>
         </div>
-        <p class="table-note">注：补充材料 Table B 将理解阈值记为 τ_info，对应主文式 (8) 的 τ_comp；随着页数增多、视觉 Token 变多，注意力权重更分散，因此 τ_att 从 0.5 降到了 0.075。</p>
+        <p class="table-note">注：补充材料 Table B 将理解阈值记为 τ<sub>info</sub>，对应主文式 (8) 的 τ<sub>comp</sub>；官方代码 <code>compression.py</code> 先把各视觉 Token 注意力除以视觉均值归一化，再与 0.5 / 0.25 / 0.075 比较，因此页数变化时仍需按检索页数校准阈值。</p>
 
         <details class="fold">
           <summary>课堂讲法与可能追问（供汇报备课，不影响独立自学）</summary>

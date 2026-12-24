@@ -67,6 +67,13 @@
 
   <main class="main-wrap" id="main-content" tabindex="-1">
     <article class="prose-col">
+      <div class="return-banner" id="return-reading-banner" hidden>
+        <span>你刚才通过总图定位跳转到了本页，查看后可以一键回到原处继续读。</span>
+        <div>
+          <a href="#" class="btn-primary" style="margin-right:8px">回到刚才阅读处</a>
+          <button type="button" class="btn-quiet">关闭提示</button>
+        </div>
+      </div>
       <p class="chapter-kicker">第 6 章 · 识别方法局限、扩展研究设想与迁移验收</p>
       <h1>把答案移远，方法还能找到它吗？</h1>
       <div class="bridge-note"><strong>承接第 5 章：</strong>上一章我们看到，四页设置下 DocPrune 让单跳问题涨了 1.7 分，但在需要跨处联系线索的多跳问题上停在 <code>24.9 → 24.8</code>。本章从这个观察出发，把“局部相关性不够覆盖远端答案”拆成一个可控压力测试——并且<strong>严明界限：下列改进设想与实验设计均由本组提出，DocPrune 原论文并未实施或验证</strong>。</div>
@@ -83,18 +90,18 @@
 
       <section id="wide-table" tabindex="-1">
         <h2>1. 把 Room 列移远：保持问题与答案不变，局部平滑会遇到什么问题？</h2>
-        <p>回到我们最熟悉的课表。前面三列里，<code>Robotics lab</code> 和 <code>C307</code> 紧挨在一起，所以第 3 章里 QTP 的二维高斯平滑顺手就把 <code>C307</code> 罩进了保留区。</p>
-        <p>现在做一个极简的压力测试：<strong>问题仍然问“周五的机器人实验课在哪间教室”，答案仍然是 <code>C307</code></strong>，只是在 <code>Session</code> 和 <code>Room</code> 之间插入 <code>Building</code>、<code>Instructor</code>、<code>Capacity</code> 三列（就像你在真实财务报表、设备规格表或课程总表里经常看到的宽表那样）。</p>
+        <p>回到我们最熟悉的课表。当 <code>Room</code> 列紧挨着 <code>Session</code> 列时，<code>Robotics lab</code> 和 <code>C307</code> 就在左右相邻两格，所以第 3 章里 QTP 的二维高斯平滑顺手就把 <code>C307</code> 罩进了保留区。</p>
+        <p>现在做一个严格隔离距离变量的压力测试：<strong>问题仍然问“周五的机器人实验课在哪间教室”，答案仍然是 <code>C307</code></strong>。为了避免“硬插新列”同时改变文字量和视觉 Token 密度，我们固定同一张 6 列课表（<code>Day</code>、<code>Session</code>、<code>Room</code>、<code>Bldg</code>、<code>Instr.</code>、<code>Cap.</code>），<strong>只互换 <code>Room</code> 和 <code>Cap.</code> 两列的位置</strong>——紧邻布局里 <code>Room</code> 紧挨 <code>Session</code>，远端布局里 <code>Room</code> 被推到最右端，中间隔着 <code>Cap.</code>、<code>Bldg</code>、<code>Instr.</code> 三列。</p>
 
         <figure class="figure-card wide-block">
           <div class="figure-meta">
-            <span class="source-tag idea">扩展研究设想 · 宽表风险与同预算对照（论文未实施）</span>
+            <span class="source-tag idea">扩展研究设想 · 同 6 列互换风险与同预算对照（论文未实施）</span>
             <span style="color:var(--ink-muted)">点击图片可放大查看</span>
           </div>
           <div class="figure-frame">
-            <img src="../assets/diagrams/d6-wide-table-risk.svg" alt="宽表远端答案格风险与同预算同行保护对照方案图" data-zoom>
+            <img src="../assets/diagrams/d6-wide-table-risk.svg" alt="同 6 列课表互换 Room 与 Cap. 后的远端答案格风险与同预算同行保护对照方案图" data-zoom>
           </div>
-          <figcaption><strong>读图要点：</strong>上排展示标准 QTP 的盲区——二维高斯核只在二维平面按欧氏距离向四周扩散，它不知道表格中“同一行跨越三列之后依然与行首线索存在逻辑对应关系”，因此远端的 <code>C307</code> 很容易跌破阈值 <em>τ</em><sub>qst</sub>（你可以在 <a href="ch3.html#lab-qtp">第 3 章交互实验室 2</a> 点“答案列移远”亲自复现这一现象）。</figcaption>
+          <figcaption><strong>读图要点：</strong>上排展示标准 QTP 的盲区——两张表文字与总列数完全相同，互换列位置后，二维高斯核扩散出的邻域落在了紧邻线索的 <code>30</code>（<code>Cap.</code>）上，却覆盖不到最右侧的 <code>C307</code>，因为高斯核不知道表格中“同一行跨越三列后依然与行首线索存在逻辑对应”（你可以在 <a href="ch3.html#lab-qtp">第 3 章交互实验室 2</a> 点“同 6 列 · 互换 Room 与 Cap.”亲自复现这一现象）。</figcaption>
         </figure>
 
         <div class="callout">
@@ -121,8 +128,8 @@
             <tbody>
               <tr>
                 <th scope="row">1. 隔离变量</th>
-                <td>固定检索页、问答模型与分辨率，只交换列顺序生成窄表和宽表对</td>
-                <td>排除检索页差异或字体字号改变带来的干扰</td>
+                <td>固定检索页、问答模型、分辨率与全部 6 列文字，只互换 Room 与 Cap. 列生成紧邻和远端对照对</td>
+                <td>排除文字密度变化、检索页差异或字体字号改变带来的干扰</td>
               </tr>
               <tr>
                 <th scope="row">2. 数据防泄漏</th>
@@ -227,7 +234,7 @@
 
       <div class="callout indigo">
         <p class="callout-title">全站收束：检验你现在能否独立把 DocPrune 讲给别人听</p>
-        <p>合上页面后，试着用 3 分钟顺着 <strong>C307 课表</strong>讲出四件事：① 为什么找到页后编码器仍很费算力，FastV 省了哪段又漏了哪段；② QTP 怎么不重跑大模型就在编码前用上问题信息，插值和平滑各干什么；③ CTP 哪一步选层、哪一步选 Token，72 为何不是 72% 置信度；④ DivPrune 为什么少算反而慢，以及宽表把答案移远时局部平滑会遇到什么边界。如果这四件事都能顺口讲通，你就真正读透这篇 CVPR 2026 论文了。</p>
+        <p>合上页面后，试着用 3 分钟顺着 <strong>C307 课表</strong>讲出四件事：① 为什么找到页后编码器仍很费算力，FastV 省了哪段又漏了哪段；② QTP 怎么不重跑大模型就在编码前用上问题信息，插值和平滑各干什么；③ CTP 哪一步选层、哪一步选 Token，52 为何不是 52% 置信度；④ DivPrune 为什么少算反而慢，以及宽表把答案移远时局部平滑会遇到什么边界。如果这四件事都能顺口讲通，你就真正读透这篇 CVPR 2026 论文了。</p>
       </div>
 
       <footer class="chapter-foot">
