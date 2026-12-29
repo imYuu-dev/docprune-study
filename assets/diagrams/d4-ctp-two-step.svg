@@ -1,81 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 355" role="img" aria-labelledby="d4-title d4-desc" style="font-family: Georgia, 'Noto Serif SC', 'STSong', serif; font-variant-numeric: lining-nums tabular-nums; font-feature-settings: 'lnum' 1, 'tnum' 1;">
-  <title id="d4-title">CTP 两步解耦机制：先用末位向量长度选层，再用该层注意力选视觉 Token</title>
-  <desc id="d4-desc">上半部展示连续三个示意解码层，末位隐藏向量 L2 范数依次为 29、38、52，四页主实验阈值 45 在第三个示意层首次达到，确定剪枝层。下半部在该层计算末位 Token 对各个视觉 Token 的注意力，只删除低于注意力阈值的视觉位置。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 536" role="img" aria-labelledby="d4-title d4-desc" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif; font-variant-numeric: lining-nums tabular-nums; font-feature-settings: 'lnum' 1, 'tnum' 1;">
+  <title id="d4-title">CTP 两步解耦机制：先用末位向量长度选层，再用该层注意力选视觉令牌</title>
+  <desc id="d4-desc">上半部展示连续三个解码层与水平 L2 范数阈值柱状图，29 和 38 未达四页主实验门槛 45，第三层达到 52 首次触发。下半部在触发层画出末位令牌投向各视觉令牌的加权注意力弧线，保留高分视觉块并剪除低分无关格。</desc>
   <defs>
-    <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1 L 9 5 L 1 9 z" fill="#5C544B"/>
-    </marker>
-    <marker id="arr4-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1 L 9 5 L 1 9 z" fill="#BE5A3B"/>
-    </marker>
+    <marker id="d4-slate" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#94a3b8"/></marker>
+    <marker id="d4-red" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#BE5A3B"/></marker>
+    <marker id="d4-blue" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#245B6B"/></marker>
   </defs>
 
-  <rect width="920" height="355" rx="8" fill="#FAF7F1"/>
-  <rect x="0.5" y="0.5" width="919" height="354" rx="8" fill="none" stroke="#D8D0C3"/>
+  <rect width="1040" height="536" fill="#ffffff"/>
 
-  <!-- Step 1 box -->
-  <rect x="24" y="20" width="872" height="148" rx="6" fill="#F4EFE6" stroke="#C7BEB0"/>
-  <rect x="38" y="32" width="174" height="22" rx="3" fill="#245B6B"/>
-  <text x="125" y="47" text-anchor="middle" font-size="11.5" fill="#FAF7F1">第一步：选时机（哪一层动手）</text>
-  <text x="228" y="48" font-size="12" fill="#332E28">看序列最后一个位置隐藏向量的 L2 范数 <tspan font-style="italic">c</tspan><tspan dy="-4" font-size="9">ℓ</tspan><tspan dy="4"> = ‖</tspan><tspan font-style="italic">x</tspan><tspan dy="3" font-size="9" font-style="italic">N</tspan><tspan dy="-7" font-size="9">ℓ</tspan><tspan dy="4">‖</tspan><tspan dy="3" font-size="9">2</tspan><tspan dy="-3">，首次 ≥ </tspan><tspan font-style="italic">τ</tspan><tspan dy="3" font-size="9">comp</tspan><tspan dy="-3"> 触发（式 8，四页用 45）</tspan></text>
+  <!-- Step 1 Frame -->
+  <rect x="24" y="20" width="992" height="236" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="44" y="34" width="168" height="24" rx="4" fill="#1e293b"/>
+  <text x="128" y="50" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">第一步 · 选触发层（式 8）</text>
+  <text x="228" y="51" fill="#334155" font-size="12.5">监测序列末位红框向量的 L2 长度 <tspan font-family="'Cambria Math', 'Times New Roman', serif" font-style="italic">c</tspan><tspan font-size="9" dy="-4">ℓ</tspan><tspan dy="4"> = ‖</tspan><tspan font-family="'Cambria Math', 'Times New Roman', serif" font-style="italic">x</tspan><tspan font-size="9" dy="3">N</tspan><tspan font-size="9" dy="-7">ℓ</tspan><tspan dy="4">‖</tspan><tspan font-size="9" dy="3">2</tspan><tspan dy="-3">，首次跨过阈值 </tspan><tspan font-family="'Cambria Math', 'Times New Roman', serif" font-style="italic">τ</tspan><tspan font-size="9" dy="3">comp</tspan><tspan dy="-3"> = 45 即锁定剪枝层</tspan></text>
 
-  <!-- Step 1 arrows -->
-  <line x1="256" y1="108" x2="316" y2="108" stroke="#5C544B" stroke-width="1.6" marker-end="url(#arr4)"/>
-  <line x1="538" y1="108" x2="598" y2="108" stroke="#5C544B" stroke-width="1.6" marker-end="url(#arr4)"/>
+  <!-- Threshold vertical reference line across all 3 bars (x = 452 + 45*6 = 722) -->
+  <line x1="722" y1="70" x2="722" y2="226" stroke="#BE5A3B" stroke-width="1.6" stroke-dasharray="4,3"/>
+  <rect x="668" y="64" width="108" height="18" rx="3" fill="#FBF4F0" stroke="#E4BFB0" stroke-width="0.8"/>
+  <text x="722" y="77" fill="#9E3F22" font-size="10.5" font-weight="600" text-anchor="middle">触发门槛 τ = 45</text>
 
-  <!-- Layer l-1 -->
-  <rect x="40" y="70" width="216" height="78" rx="5" fill="#FAF7F1" stroke="#C7BEB0"/>
-  <text x="148" y="92" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">连续示意层 ℓ−1</text>
-  <text x="148" y="114" text-anchor="middle" font-size="13" fill="#5C544B">末位范数 <tspan font-style="italic">c</tspan> = 29 &lt; 45</text>
-  <text x="148" y="135" text-anchor="middle" font-size="11.5" fill="#5C544B">未达门槛 → 保持全量继续读</text>
+  <rect x="44" y="88" width="348" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="60" y="114" fill="#1e293b" font-size="12.5" font-weight="600">示意层 ℓ−1</text>
+  <rect x="166" y="102" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <rect x="188" y="102" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <rect x="210" y="102" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <rect x="232" y="102" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <rect x="254" y="102" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <circle cx="284" cy="110" r="2" fill="#64748b"/><circle cx="294" cy="110" r="2" fill="#64748b"/>
+  <rect x="306" y="102" width="16" height="16" rx="2.5" fill="#D4846A"/>
+  <rect x="328" y="102" width="16" height="16" rx="2.5" fill="#BE5A3B"/>
+  <rect x="352" y="98" width="24" height="24" rx="4" fill="none" stroke="#BE5A3B" stroke-width="1.6"/>
+  <rect x="356" y="102" width="16" height="16" rx="2" fill="#BE5A3B"/>
+  <line x1="392" y1="110" x2="438" y2="110" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#d4-slate)"/>
+  <rect x="452" y="100" width="360" height="20" rx="4" fill="#f1f5f9"/>
+  <rect x="452" y="100" width="174" height="20" rx="4" fill="#94a3b8"/>
+  <text x="636" y="114" fill="#334155" font-size="12.5" font-weight="700">29</text>
+  <text x="832" y="114" fill="#64748b" font-size="12" font-weight="400">未达门槛，继续深读</text>
+  <rect x="44" y="140" width="348" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="60" y="166" fill="#1e293b" font-size="12.5" font-weight="600">示意层 ℓ</text>
+  <rect x="166" y="154" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <rect x="188" y="154" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <rect x="210" y="154" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <rect x="232" y="154" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <rect x="254" y="154" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.78"/>
+  <circle cx="284" cy="162" r="2" fill="#64748b"/><circle cx="294" cy="162" r="2" fill="#64748b"/>
+  <rect x="306" y="154" width="16" height="16" rx="2.5" fill="#D4846A"/>
+  <rect x="328" y="154" width="16" height="16" rx="2.5" fill="#BE5A3B"/>
+  <rect x="352" y="150" width="24" height="24" rx="4" fill="none" stroke="#BE5A3B" stroke-width="1.6"/>
+  <rect x="356" y="154" width="16" height="16" rx="2" fill="#BE5A3B"/>
+  <line x1="392" y1="162" x2="438" y2="162" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#d4-slate)"/>
+  <rect x="452" y="152" width="360" height="20" rx="4" fill="#f1f5f9"/>
+  <rect x="452" y="152" width="228" height="20" rx="4" fill="#94a3b8"/>
+  <text x="690" y="166" fill="#334155" font-size="12.5" font-weight="700">38</text>
+  <text x="832" y="166" fill="#64748b" font-size="12" font-weight="400">未达门槛，继续深读</text>
+  <rect x="44" y="192" width="348" height="44" rx="6" fill="#FBF4F0" stroke="#BE5A3B" stroke-width="1.5"/>
+  <text x="60" y="218" fill="#9E3F22" font-size="12.5" font-weight="600">示意层 ℓ+1</text>
+  <rect x="166" y="206" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.92"/>
+  <rect x="188" y="206" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.92"/>
+  <rect x="210" y="206" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.92"/>
+  <rect x="232" y="206" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.92"/>
+  <rect x="254" y="206" width="16" height="16" rx="2.5" fill="#245B6B" fill-opacity="0.92"/>
+  <circle cx="284" cy="214" r="2" fill="#64748b"/><circle cx="294" cy="214" r="2" fill="#64748b"/>
+  <rect x="306" y="206" width="16" height="16" rx="2.5" fill="#D4846A"/>
+  <rect x="328" y="206" width="16" height="16" rx="2.5" fill="#BE5A3B"/>
+  <rect x="352" y="202" width="24" height="24" rx="4" fill="none" stroke="#BE5A3B" stroke-width="1.6"/>
+  <rect x="356" y="206" width="16" height="16" rx="2" fill="#BE5A3B"/>
+  <line x1="392" y1="214" x2="438" y2="214" stroke="#BE5A3B" stroke-width="1.5" marker-end="url(#d4-red)"/>
+  <rect x="452" y="204" width="360" height="20" rx="4" fill="#f1f5f9"/>
+  <rect x="452" y="204" width="312" height="20" rx="4" fill="#BE5A3B"/>
+  <text x="774" y="218" fill="#9E3F22" font-size="12.5" font-weight="700">52</text>
+  <text x="832" y="218" fill="#9E3F22" font-size="12" font-weight="600">✓ 首次达标，锁定 ℓ*</text>
 
-  <!-- Layer l -->
-  <rect x="322" y="70" width="216" height="78" rx="5" fill="#FAF7F1" stroke="#C7BEB0"/>
-  <text x="430" y="92" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">连续示意层 ℓ</text>
-  <text x="430" y="114" text-anchor="middle" font-size="13" fill="#5C544B">末位范数 <tspan font-style="italic">c</tspan> = 38 &lt; 45</text>
-  <text x="430" y="135" text-anchor="middle" font-size="11.5" fill="#5C544B">仍未达门槛 → 继续向深层读</text>
+  <!-- Footnote inside Step 1 -->
+  <text x="452" y="248" fill="#64748b" font-size="11">提示：52 是末位隐藏向量的欧氏长度（表征信息充分汇聚），不是“52% 把握”。</text>
 
-  <!-- Layer l+1 triggered -->
-  <rect x="604" y="70" width="272" height="78" rx="5" fill="#FBF1EC" stroke="#BE5A3B" stroke-width="1.8"/>
-  <text x="740" y="92" text-anchor="middle" font-size="13" font-weight="600" fill="#9E3F22">连续示意层 ℓ+1（确定为 ℓ<tspan dy="-4" font-size="10">*</tspan><tspan dy="4">）</tspan></text>
-  <text x="740" y="114" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1714">末位范数 <tspan font-style="italic">c</tspan> = 52 ≥ 45 ✓ 首次触发</text>
-  <text x="740" y="135" text-anchor="middle" font-size="11" fill="#9E3F22">注：52 是向量长度，不是 52% 把握</text>
+  <!-- Orthogonal transition arrow from Layer l+1 -> Step 2 -->
+  <path d="M 520 256 L 520 288" fill="none" stroke="#BE5A3B" stroke-width="1.8" marker-end="url(#d4-red)"/>
+  <rect x="532" y="262" width="188" height="20" rx="3" fill="#ffffff"/>
+  <text x="626" y="276" fill="#9E3F22" font-size="11.5" font-weight="600" text-anchor="middle">只在锁定层 ℓ* 进入第二步剪枝</text>
 
-  <!-- Connector from Step 1 to Step 2 -->
-  <path d="M 740 148 L 740 176 Q 740 184 732 184 L 468 184 Q 460 184 460 192 L 460 202" fill="none" stroke="#BE5A3B" stroke-width="1.8" marker-end="url(#arr4-a)"/>
-  <rect x="520" y="173" width="180" height="22" rx="3" fill="#FAF7F1"/>
-  <text x="610" y="188" text-anchor="middle" font-size="11.5" fill="#9E3F22">只在已选定层 ℓ<tspan dy="-3" font-size="9">*</tspan><tspan dy="3"> 进入第二步</tspan></text>
+  <!-- Step 2 Frame -->
+  <rect x="24" y="294" width="992" height="190" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="44" y="308" width="188" height="24" rx="4" fill="#BE5A3B"/>
+  <text x="138" y="324" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">第二步 · 按注意力裁视觉块（式 9）</text>
+  <text x="248" y="325" fill="#334155" font-size="12.5">从 <tspan font-family="'Cambria Math', 'Times New Roman', serif" font-style="italic">ℓ*</tspan> 层末位令牌反看各视觉块注意力 <tspan font-family="'Cambria Math', 'Times New Roman', serif" font-style="italic">a</tspan><tspan font-size="9" dy="3">i</tspan><tspan font-size="9" dy="-7">ℓ*</tspan><tspan dy="4">，低于红线 </tspan><tspan font-family="'Cambria Math', 'Times New Roman', serif" font-style="italic">τ</tspan><tspan font-size="9" dy="3">att</tspan><tspan dy="-3"> 直接剪除</tspan></text>
 
-  <!-- Step 2 box -->
-  <rect x="24" y="206" width="872" height="128" rx="6" fill="#F4EFE6" stroke="#C7BEB0"/>
-  <rect x="38" y="218" width="194" height="22" rx="3" fill="#BE5A3B"/>
-  <text x="135" y="233" text-anchor="middle" font-size="11.5" fill="#FAF7F1">第二步：选对象（留哪些视觉 Token）</text>
-  <text x="248" y="234" font-size="12" fill="#332E28">读取该层末位 Token 分给各视觉 Token 的注意力 <tspan font-style="italic">a</tspan><tspan dy="3" font-size="9" font-style="italic">i</tspan><tspan dy="-7" font-size="8.5">ℓ*</tspan><tspan dy="4">，仅保留 </tspan><tspan font-style="italic">a</tspan><tspan dy="3" font-size="9" font-style="italic">i</tspan><tspan dy="-7" font-size="8.5">ℓ*</tspan><tspan dy="4"> ≥ </tspan><tspan font-style="italic">τ</tspan><tspan dy="3" font-size="9">att</tspan><tspan dy="-3">（式 9）</tspan></text>
+  <!-- Step 2 visual tokens + weighted arcs -->
+  <path d="M 928 396 Q 521 336 114 392" fill="none" stroke="#245B6B" stroke-width="1.9" marker-end="url(#d4-blue)"/> <rect x="52" y="396" width="124" height="50" rx="6" fill="#EDF4F6" stroke="#245B6B" stroke-width="1.2"/> <text x="114" y="418" fill="#1B4652" font-size="12" font-weight="600" text-anchor="middle">Friday</text> <text x="114" y="436" fill="#245B6B" font-size="10.5" text-anchor="middle">注意力 0.24 · 保留</text> <rect x="60" y="456" width="108" height="8" rx="3" fill="#f1f5f9"/> <rect x="60" y="456" width="72" height="8" rx="3" fill="#245B6B"/> <line x1="96" y1="453" x2="96" y2="467" stroke="#BE5A3B" stroke-width="1.2" stroke-dasharray="2,1.5"/> <path d="M 928 396 Q 593 332 258 392" fill="none" stroke="#245B6B" stroke-width="1.9" marker-end="url(#d4-blue)"/> <rect x="196" y="396" width="124" height="50" rx="6" fill="#EDF4F6" stroke="#245B6B" stroke-width="1.2"/> <text x="258" y="418" fill="#1B4652" font-size="12" font-weight="600" text-anchor="middle">Robotics lab</text> <text x="258" y="436" fill="#245B6B" font-size="10.5" text-anchor="middle">注意力 0.27 · 保留</text> <rect x="204" y="456" width="108" height="8" rx="3" fill="#f1f5f9"/> <rect x="204" y="456" width="81" height="8" rx="3" fill="#245B6B"/> <line x1="240" y1="453" x2="240" y2="467" stroke="#BE5A3B" stroke-width="1.2" stroke-dasharray="2,1.5"/> <path d="M 928 396 Q 665 328 402 392" fill="none" stroke="#BE5A3B" stroke-width="2.8" marker-end="url(#d4-red)"/> <rect x="340" y="396" width="124" height="50" rx="6" fill="#FBF4F0" stroke="#BE5A3B" stroke-width="1.6"/> <text x="402" y="418" fill="#9E3F22" font-size="12" font-weight="700" text-anchor="middle">C307 (答案)</text> <text x="402" y="436" fill="#9E3F22" font-size="10.5" text-anchor="middle">注意力 0.34 · 保留</text> <rect x="348" y="456" width="108" height="8" rx="3" fill="#f1f5f9"/> <rect x="348" y="456" width="102" height="8" rx="3" fill="#BE5A3B"/> <line x1="384" y1="453" x2="384" y2="467" stroke="#BE5A3B" stroke-width="1.2" stroke-dasharray="2,1.5"/> <path d="M 928 396 Q 737 356 546 392" fill="none" stroke="#94a3b8" stroke-width="1.0" stroke-dasharray="4,3" marker-end="url(#d4-slate)"/> <rect x="484" y="396" width="124" height="50" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="3,2"/> <text x="546" y="418" fill="#64748b" font-size="12" font-weight="600" text-anchor="middle">A204 (无关格)</text> <text x="546" y="436" fill="#64748b" font-size="10.5" text-anchor="middle">注意力 0.04 · 剪除 ×</text> <rect x="492" y="456" width="108" height="8" rx="3" fill="#f1f5f9"/> <rect x="492" y="456" width="12" height="8" rx="3" fill="#94a3b8"/> <line x1="528" y1="453" x2="528" y2="467" stroke="#BE5A3B" stroke-width="1.2" stroke-dasharray="2,1.5"/> <path d="M 928 396 Q 809 356 690 392" fill="none" stroke="#94a3b8" stroke-width="1.0" stroke-dasharray="4,3" marker-end="url(#d4-slate)"/> <rect x="628" y="396" width="124" height="50" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="3,2"/> <text x="690" y="418" fill="#64748b" font-size="12" font-weight="600" text-anchor="middle">空白/页边距</text> <text x="690" y="436" fill="#64748b" font-size="10.5" text-anchor="middle">注意力 0.02 · 剪除 ×</text> <rect x="636" y="456" width="108" height="8" rx="3" fill="#f1f5f9"/> <rect x="636" y="456" width="6" height="8" rx="3" fill="#94a3b8"/> <line x1="672" y1="453" x2="672" y2="467" stroke="#BE5A3B" stroke-width="1.2" stroke-dasharray="2,1.5"/>
 
-  <!-- Token attention bars -->
-  <g transform="translate(42,254)">
-    <rect x="0" y="0" width="144" height="58" rx="4" fill="#FAF7F1" stroke="#2D6A4F" stroke-width="1.4"/>
-    <text x="72" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1714">Friday</text>
-    <text x="72" y="38" text-anchor="middle" font-size="11" fill="#2D6A4F">注意力高 → 保留</text>
-    <rect x="16" y="45" width="90" height="6" rx="2" fill="#2D6A4F"/>
+  <!-- Right protected text/prompt block + double-framed last token -->
+  <rect x="780" y="396" width="212" height="50" rx="6" fill="#FBF4F0" stroke="#BE5A3B" stroke-width="1.4"/>
+  <text x="854" y="418" fill="#1e293b" font-size="12" font-weight="600" text-anchor="middle">问题与提示文本</text>
+  <text x="854" y="435" fill="#64748b" font-size="10.5" text-anchor="middle">不参与视觉裁剪</text>
+  <rect x="916" y="405" width="24" height="32" rx="4" fill="none" stroke="#BE5A3B" stroke-width="1.6"/>
+  <rect x="920" y="409" width="16" height="24" rx="2" fill="#BE5A3B"/>
+  <text x="962" y="425" fill="#9E3F22" font-size="11" font-weight="700" text-anchor="middle">末位</text>
+  <text x="886" y="465" fill="#64748b" font-size="10.5" text-anchor="middle">弧线越粗 = 末位分给该视觉块的注意力越高</text>
 
-    <rect x="160" y="0" width="152" height="58" rx="4" fill="#FAF7F1" stroke="#2D6A4F" stroke-width="1.4"/>
-    <text x="236" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1714">Robotics lab</text>
-    <text x="236" y="38" text-anchor="middle" font-size="11" fill="#2D6A4F">注意力高 → 保留</text>
-    <rect x="176" y="45" width="98" height="6" rx="2" fill="#2D6A4F"/>
-
-    <rect x="328" y="0" width="152" height="58" rx="4" fill="#FBF1EC" stroke="#BE5A3B" stroke-width="1.6"/>
-    <text x="404" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="#9E3F22">C307（答案）</text>
-    <text x="404" y="38" text-anchor="middle" font-size="11" fill="#9E3F22">注意力最高 → 保留</text>
-    <rect x="344" y="45" width="112" height="6" rx="2" fill="#BE5A3B"/>
-
-    <rect x="496" y="0" width="152" height="58" rx="4" fill="#EAE3D7" stroke="#B4AA99" stroke-dasharray="3,2"/>
-    <text x="572" y="20" text-anchor="middle" font-size="12" fill="#5C544B">A204 / 无关格</text>
-    <text x="572" y="38" text-anchor="middle" font-size="11" fill="#5C544B">低于 <tspan font-style="italic">τ</tspan><tspan dy="3" font-size="8.5">att</tspan><tspan dy="-3"> → 剪除</tspan></text>
-    <rect x="512" y="45" width="24" height="6" rx="2" fill="#9C9284"/>
-
-    <rect x="664" y="0" width="172" height="58" rx="4" fill="#EDF3F4" stroke="#245B6B"/>
-    <text x="750" y="22" text-anchor="middle" font-size="12" font-weight="600" fill="#245B6B">问题与提示词文本</text>
-    <text x="750" y="42" text-anchor="middle" font-size="11" fill="#332E28">不参与视觉裁剪，始终保留</text>
-  </g>
+  <!-- Clean bottom legend -->
+  <line x1="24" y1="500" x2="1016" y2="500" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="36" y="512" width="12" height="12" rx="2" fill="#245B6B"/>
+  <text x="56" y="522" fill="#1e293b" font-size="11.5">高注意保留视觉块</text>
+  <rect x="196" y="512" width="12" height="12" rx="2" fill="#BE5A3B"/>
+  <text x="216" y="522" fill="#1e293b" font-size="11.5">末位触发信号与答案焦点</text>
+  <rect x="386" y="512" width="12" height="12" rx="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="406" y="522" fill="#1e293b" font-size="11.5">低注意剪除块（低于 τ）</text>
 </svg>
